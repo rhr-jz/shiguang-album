@@ -11,6 +11,8 @@ from app.server import create_app
 
 
 def main():
+    if os.name != 'nt':
+        os.umask(0o077)
     parser = argparse.ArgumentParser()
     parser.add_argument('--data', type=Path, default=Path(os.getenv('LOCALAPPDATA', Path.home())) / 'ShiguangAlbum')
     parser.add_argument('--port', type=int, default=17654)

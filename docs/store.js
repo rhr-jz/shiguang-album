@@ -2,8 +2,12 @@ import local from './bridge.js'
 import {parse} from './vendor/exifr.js'
 export {local}
 export const repository='https://github.com/rhr-jz/shiguang-album'
-export const downloadURL=repository+'/releases/download/v0.1.0/Shiguang-Windows-x64.zip'
-export const isPrivate=/(^|[\\/])(\.|hiddenalbum|private|私密|隐藏相册|已隐藏|回收站|\$recycle)/i
+export const version='v0.2.0'
+export const releaseURL=repository+'/releases/tag/'+version
+export const assetURL=repository+'/releases/download/'+version+'/'
+export const downloadURL=assetURL+'Shiguang-Windows-x64.zip'
+export const offline=!!globalThis.sgBundle
+export const isPrivate=/(^|[\\/])(\.|hiddenalbum|private|secure folder|locked folder|私密|隐藏相册|已隐藏|回收站|保密柜|\$recycle)/i
 export const valid=/\.(jpe?g|jpe|png|heic|heif|hif|webp|gif|avif|tiff?|bmp|mp4|mov|m4v|mkv|avi|3gpp?|webm|mpe?g|mts|dng|arw|nef|cr[23]|raf|rw2|orf|pef|srw)$/i
 export const markKeys=['star','pin','hidden','private','note','people','place','facesEdit']
 export function markOf(m){
@@ -37,7 +41,21 @@ function samples(){
  }))
 }
 
-let db
+let db, demoMemory={}
+export let persistent=false
+const memory=Object.fromEntries(['items','files','thumbs','prefs'].map(k=>[k,new Map()]))
+export function usePersistent(value){persistent=!!value&&!offline&&!local}
+export async function clearBrowser(){
+ if(local)throw Error('仅适用于浏览器图库')
+ if(!persistent){Object.values(memory).forEach(m=>m.clear());return}
+ await tx(['items','files','thumbs','prefs'],get=>{
+   for(const k of Object.keys(memory))get(k).clear()
+ },'readwrite')
+}
+function readDemo(){
+ if(offline)return demoMemory
+ try{return JSON.parse(localStorage.getItem('shiguang-examples')||'{}')}catch{return demoMemory}
+}
 async function openDB(){
  if(db)return db
  db=await new Promise((ok,fail)=>{
@@ -49,6 +67,15 @@ async function openDB(){
  return db
 }
 async function tx(names,action,mode='readonly'){
+ if(!persistent){
+   const result=action(k=>({
+     get:id=>({result:memory[k].get(id)}),
+     getAll:()=>({result:Array.from(memory[k].values())}),
+     add:(v,id)=>memory[k].set(id,v),
+     put:(v,id)=>memory[k].set(id,v)
+   }))
+   return result?.result
+ }
  const d=await openDB()
  return new Promise((ok,fail)=>{
    const t=d.transaction(names,mode), r=action(k=>t.objectStore(k))
@@ -99,7 +126,8 @@ export async function ingest(file){
    form.set('file',file);form.set('source',source);form.set('mtime',file.lastModified/1000)
    return api('import',form)
  }
- if(file.size>512*1024*1024)throw Error('超过 512 MB 的文件请使用 Windows 版')
+ if(file.size>512*1024*1024)throw Error('超过 512 MB 的文件请使用桌面版')
+ if(!globalThis.crypto?.subtle)throw Error('请使用支持安全摘要的现代浏览器，或改用桌面版。')
  const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))).map(n=>n.toString(16).padStart(2,'0')).join('')
  if(await read('items',id))return 'duplicate'
  const kind=/\.(mp4|mov|m4v|mkv|avi|3gpp?|webm|mpe?g|mts)$/i.test(source)?'video':/\.(dng|arw|nef|cr[23]|raf|rw2|orf|pef|srw)$/i.test(source)?'raw':'image'
@@ -130,7 +158,7 @@ export const store={
    }
    this.demo=!!demo
    if(demo){
-     const data=JSON.parse(localStorage.getItem('shiguang-examples')||'{}')
+     const data=readDemo()
      items=samples().map(x=>({...x,...data.marks?.[x.id]})).filter(x=>!!x.private===privateOnly)
      prefs=data.prefs||{}
    }
@@ -140,8 +168,9 @@ export const store={
    const marks=Object.fromEntries(Object.entries(changes).map(([k,v])=>[k,markOf(v)]))
    const prefs={...this.prefs,...updates}
    if(this.demo){
-     const data=JSON.parse(localStorage.getItem('shiguang-examples')||'{}')
-     localStorage.setItem('shiguang-examples',JSON.stringify({prefs,marks:{...data.marks,...marks}}))
+     const data=readDemo()
+     demoMemory={prefs,marks:{...data.marks,...marks}}
+     if(!offline)try{localStorage.setItem('shiguang-examples',JSON.stringify(demoMemory))}catch{}
    }else if(local){
      if(Object.keys(marks).length)await api('mark',marks)
      if(Object.keys(updates).length)await api('state',updates)
@@ -161,12 +190,12 @@ export const store={
    return res.blob()
  },
  async url(m,variant='thumb'){
-   if(m.demo!=null)return './demo/'+m.demo+'.jpg'
-   if(local)return './api/media/'+variant+'/'+m.id
+   if(m.demo!=null)return globalThis.sgBundle?.photos[m.demo]||'./demo/'+m.demo+'.jpg'
+   if(local)return './api/media/'+variant+'/'+m.id+(m.private?'?private=true':'')
    const thumb=variant==='thumb', key=m.id+thumb
    if(urls.has(key))return urls.get(key)
    const blob=await read(thumb?'thumbs':'files',m.id)
-   if(!blob)return './mark.svg'
+   if(!blob)return globalThis.sgBundle?.mark||'./mark.svg'
    if(!urls.has(key))urls.set(key,URL.createObjectURL(blob))
    return urls.get(key)
  }

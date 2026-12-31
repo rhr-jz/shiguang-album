@@ -1,10 +1,8 @@
 """Optional CPU-only inference. Download only pinned assets, never send media or queries."""
 import json
-import threading
+import importlib.util
 import urllib.request
 from functools import lru_cache
-
-import numpy as np
 
 from .encoder import Encoder
 from .library import digest
@@ -22,11 +20,18 @@ FILES = {
 }
 
 
-def models(lib, task, stop, report):
+def available():
+    return all(importlib.util.find_spec(n) is not None for n in
+               ('numpy','cv2','onnxruntime','tokenizers','rapidocr_onnxruntime'))
+
+
+def models(lib, task, stop, report, download=False):
     for name, url, expected in FILES[task]:
         path = lib.models / name
         if path.exists() and digest(path) == expected:
             continue
+        if not download:
+            raise ValueError('模型缺失或校验未通过。本次未授权下载，请检查模型目录。')
         tmp = path.with_suffix('.part')
         report('下载 ' + name)
         with urllib.request.urlopen(url, timeout=60) as src, tmp.open('wb') as dst:
@@ -46,6 +51,7 @@ def encoder(folder):
 
 
 def rank(lib, query='', other='', exclude=''):
+    import numpy as np
     with lib.db() as cx:
         rows = cx.execute("""SELECT id,vec FROM features LEFT JOIN marks USING(id)
             WHERE vec IS NOT NULL AND NOT coalesce(json_extract(value,'$.hidden'),0)
@@ -65,12 +71,13 @@ def rank(lib, query='', other='', exclude=''):
     return dict(zip(keys, (matrix @ vec).round(5).tolist()))
 
 
-def index(lib, task, stop, progress):
+def index(lib, task, stop, progress, download=False):
+    import numpy as np
     import cv2
     cv2.setNumThreads(2)
     def report(name):
         progress.update(current=name)
-    models(lib, task, stop, report)
+    models(lib, task, stop, report, download)
     if stop.is_set():
         return
     report('正在准备本地模型')
@@ -96,7 +103,14 @@ def index(lib, task, stop, progress):
         if stop.is_set():
             break
         key = item['id']
+        def permitted(cx):
+            return not cx.execute("""SELECT 1 FROM marks WHERE id=? AND
+                (json_extract(value,'$.private') OR json_extract(value,'$.hidden'))""",(key,)).fetchone()
+        with lib.db() as cx:
+            if not permitted(cx):
+                continue
         report(item['name'])
+        new_centers={}
         try:
             if task == 'scene':
                 data = model.encode(path=lib.thumb(key)).tobytes()
@@ -121,12 +135,16 @@ def index(lib, task, stop, progress):
                         score, group = max(((float(v@c), g) for g,c in groups.items() if g not in used), default=(0,''))
                         if score < .48:
                             group = key[:16]+'-'+str(len(found))
-                            groups[group] = v
-                            with lib.db() as cx:
-                                cx.execute('INSERT OR REPLACE INTO centers VALUES(?,?)', (group,v.tobytes()))
+                            new_centers[group] = v
                         found.append(dict(group=group, box=(face[:4]/[w,h,w,h]).tolist()))
                     data = json.dumps(found)
             with lib.db() as cx:
+                cx.execute('BEGIN IMMEDIATE')
+                if not permitted(cx):
+                    continue
+                for group,vec in new_centers.items():
+                    cx.execute('INSERT OR REPLACE INTO centers VALUES(?,?)', (group,vec.tobytes()))
+                groups.update(new_centers)
                 cx.execute(f'INSERT INTO features(id,{col}) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET {col}=excluded.{col}',(key,data))
             progress['added'] += 1
         except Exception as err:

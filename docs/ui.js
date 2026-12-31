@@ -87,3 +87,30 @@ export async function offline(items,title){
  }
  download(out.join(''),'拾光画册.html','text/html')
 }
+
+
+export async function safeCopies(items){
+ if(items.some(m=>m.noPreview||m.kind!=='image'))throw Error('分享副本只处理可预览的静态照片，请移除视频和未解码的文件。')
+ if(!items.length||items.length>100)throw Error('每次请选择 1 至 100 张照片')
+ const output={}
+ for(const [i,m] of items.entries()){
+   const image=new Image()
+   image.src=await store.url(m,'large')
+   await image.decode()
+   const scale=Math.min(1,2000/Math.max(image.naturalWidth,image.naturalHeight))
+   const c=document.createElement('canvas')
+   c.width=Math.max(1,Math.round(image.naturalWidth*scale))
+   c.height=Math.max(1,Math.round(image.naturalHeight*scale))
+   const g=c.getContext('2d')
+   g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.drawImage(image,0,0,c.width,c.height)
+   const result=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9))
+   if(!result||result.type!=='image/jpeg')throw Error('生成分享副本失败，未使用原件替代')
+   const name='photo-'+String(i+1).padStart(3,'0')+'.jpg'
+   if(items.length===1)return saveBlob(result,name)
+   output[name]=new Uint8Array(await result.arrayBuffer())
+   c.width=c.height=1
+   say('生成分享副本 '+(i+1)+' / '+items.length)
+ }
+ const {zipSync}=await import('./vendor/fflate.js')
+ saveBlob(new Blob([zipSync(output,{level:0})],{type:'application/zip'}),'Shiguang-Share.zip')
+}

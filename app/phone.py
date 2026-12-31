@@ -16,7 +16,9 @@ ERRORS = {
 
 def events(library, roots=None, stop=None, *, fixture=None, limit=0):
     if os.name != 'nt':
-        raise ValueError('USB 直连需要 Windows。其他系统可使用选择文件夹。')
+        from . import mounted
+        yield from mounted.events(library,roots,stop,limit)
+        return
     with tempfile.TemporaryDirectory(dir=library.stage, ignore_cleanup_errors=True) as temp:
         root = Path(temp)
         req = dict(action='copy' if roots else 'list', roots=roots, ext=sorted(ALLOWED),
@@ -30,19 +32,38 @@ def events(library, roots=None, stop=None, *, fixture=None, limit=0):
                '-File', str(Path(__file__).with_suffix('.ps1')), '-RequestPath', str(path)]
         with subprocess.Popen(cmd, creationflags=subprocess.CREATE_NO_WINDOW, stdout=subprocess.PIPE,
                               encoding='utf8', stderr=subprocess.DEVNULL) as proc:
-            timer = threading.Timer(86400 if roots else 45, proc.kill)
-            timer.start()
+            finished = threading.Event()
+            def monitor():
+                import time
+                until = time.monotonic()+(86400 if roots else 55)
+                while not finished.wait(.3):
+                    if stop and stop.is_set():
+                        (root/'cancel').touch()
+                        if not finished.wait(4) and proc.poll() is None:
+                            proc.kill()
+                        break
+                    if time.monotonic()>until:
+                        if proc.poll() is None:
+                            proc.kill()
+                        break
+            monitor_thread = threading.Thread(target=monitor,daemon=True)
+            monitor_thread.start()
             try:
                 for line in proc.stdout:
                     msg = json.loads(line)
                     if msg['event'] == 'error':
+                        if msg['error']=='cancelled':
+                            return
                         raise ValueError(ERRORS[msg['error']])
                     if stop and stop.is_set():
                         (root / 'cancel').touch()
                     if msg['event'] == 'file':
                         src = Path(msg['file']).resolve()
-                        if not src.is_relative_to(root) or src.stat().st_size != msg['size']:
+                        if (not src.is_relative_to(root) or src.parent.parent!=root or
+                                src.stat().st_size != msg['size']):
                             raise ValueError('暂存文件不完整')
+                        if stop and stop.is_set():
+                            return
                         try:
                             status = library.ingest(src, msg['source'], src.stat().st_mtime)
                             msg = {'event':status}
@@ -51,9 +72,10 @@ def events(library, roots=None, stop=None, *, fixture=None, limit=0):
                         finally:
                             src.unlink(missing_ok=True)
                     yield msg
-                if proc.wait():
+                if proc.wait() and not (stop and stop.is_set()):
                     raise ValueError('读取中断。请重新连接手机后重试，已入库的副本仍然保留。')
             finally:
-                timer.cancel()
+                finished.set()
+                monitor_thread.join(timeout=1)
                 if proc.poll() is None:
                     proc.kill()

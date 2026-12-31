@@ -17,7 +17,7 @@ PICTURE = set('jpg jpeg jpe png heic heif hif webp gif avif tif tiff bmp'.split(
 VIDEO = set('mp4 mov m4v mkv avi 3gp 3gpp webm mpeg mpg mts'.split())
 RAW = set('arw cr2 cr3 nef raf rw2 dng orf pef srw'.split())
 ALLOWED = PICTURE | VIDEO | RAW
-PRIVATE = re.compile(r'(^|[/\\])(\.|hiddenalbum|private|私密|隐藏相册|已隐藏|回收站|\$recycle)', re.I)
+PRIVATE = re.compile(r'(^|[/\\])(\.|hiddenalbum|private|secure folder|locked folder|私密|隐藏相册|已隐藏|回收站|保密柜|\$recycle)', re.I)
 RESERVE = 256 * 1024 * 1024
 
 
@@ -86,6 +86,7 @@ def preview(src, kind, item):
 class Library:
     def __init__(self, base):
         self.root = Path(base).resolve()
+        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.stage = self.root / 'staging'
         self.models = self.root / 'models'
         for folder in (self.stage, self.models, self.root / 'originals', self.root / 'previews'):
@@ -99,11 +100,13 @@ class Library:
             CREATE TABLE IF NOT EXISTS state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS features(id TEXT PRIMARY KEY, vec BLOB, ocr TEXT, faces TEXT);
             CREATE TABLE IF NOT EXISTS sources(source TEXT, id TEXT, PRIMARY KEY(source,id));
+            CREATE TABLE IF NOT EXISTS consent(task TEXT PRIMARY KEY);
             """)
 
     @contextmanager
     def db(self):
         cx = sqlite3.connect(self.root / 'album.db', timeout=30)
+        cx.execute('PRAGMA secure_delete=ON')
         try:
             with cx:
                 yield cx
@@ -136,10 +139,13 @@ class Library:
         if ext not in ALLOWED or '.' not in name or not src.stat().st_size:
             raise ValueError('不支持的文件或空文件')
         with self.lock:
+            self.check_size(0)
             key = digest(src)
             with self.db() as cx:
                 existing = cx.execute('SELECT ext FROM media WHERE id=?', (key,)).fetchone()
                 if existing and self.original(key, existing[0]).is_file():
+                    if digest(self.original(key, existing[0])) != key:
+                        raise ValueError('已有副本校验失败，请先核对原件。')
                     cx.execute('INSERT OR IGNORE INTO sources VALUES(?,?)', (source, key))
                     return 'duplicate'
             dst = self.original(key, existing[0] if existing else ext)

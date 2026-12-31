@@ -1,5 +1,6 @@
-import {store as S,local,api,markOf,ingest,repository,downloadURL} from './store.js'
-import {$,$$,icon,esc,btn,photo,date,human,size,duration,mark,modal,dialog,viewer,say,guard,hydrate,saveBlob,download,csv,manifest,originals,offline} from './ui.js'
+import {usb,privacy,intelligence,askAI} from './connect.js'
+import {offline as isOffline,persistent,usePersistent,clearBrowser,store as S,local,api,markOf,ingest,repository,downloadURL} from './store.js'
+import {$,$$,icon,esc,btn,photo,date,human,size,duration,mark,modal,dialog,viewer,say,guard,hydrate,saveBlob,download,csv,manifest,originals,offline,safeCopies} from './ui.js'
 import {works} from './works.js'
 
 const rail=$('#rail'),bar=$('#bar'),main=$('#main'),tray=$('#tray'),progress=$('#progress')
@@ -16,7 +17,7 @@ function clear(){
 function drawBar(){
  bar.innerHTML=`${btn('menu','menu','','icon mobile','导航')}<strong class="mobile">拾光</strong>
  <label class="search">${icon('search')}<input id="q" type="search" placeholder="搜索照片、地点、备注或文字" value="${esc(filters.q)}" aria-label="搜索图库"><kbd>/</kbd></label>
- ${btn('switch',S.demo?'images':local?'hard-drive':'monitor',S.demo?'示例图库':local?'本地图库':'浏览器图库','mode ghost')}
+ ${btn('switch',S.demo?'images':local?'hard-drive':'monitor',S.demo?'示例图库':local?'本地图库':persistent?'浏览器图库':'临时图库','mode ghost')}
  ${btn('import','plus','导入照片','primary')}`
  $('.mode',bar).insertAdjacentHTML('beforeend',icon('chevron-down'))
  let timer
@@ -237,31 +238,16 @@ function option(act,ic,title,note){
  return `<button data-do="${act}" class="option">${icon(ic)}<span>${esc(title)}<small>${esc(note)}</small></span>${icon('chevron-right')}</button>`
 }
 function imports(){
- modal('导入照片与视频',`<p class="muted">${local?'只复制到本机，手机原件保持不变。':'文件仅保存在此浏览器。清除网站数据会移除副本，请另存原件。'}</p>
- ${option('usb','smartphone','连接手机',local?'使用数据线读取手机相册':'下载 Windows 版，读取 USB 手机')}
+ modal('导入照片与视频',`<p class="muted">${privacy()}</p>
+ ${option('usb','smartphone','连接手机',local?'使用系统可见目录，先试读再导入':'按系统查看数据线连接与离线使用指南')}
  ${option('files','image-plus','选择文件','可同时选取多张照片或视频')}
  ${option('folder','folder-open','选择文件夹','包含子目录，按文件内容去重')}
  <small>${S.demo?'导入后将切换到你的图库，示例照片单独保留。':''}仅导入你有权处理的文件，请先检查所选范围。</small>`)
 }
-async function usb(){
- modal('用数据线连接手机',`<p>① 用支持传输的数据线连接并解锁手机。</p>
- <p>② Android 选择「文件传输 / MTP」。iPhone 轻点「信任」，并允许访问照片。</p>
- <p>③ 确认 Windows 资源管理器能看到手机里的本地照片。云端原片需先下载。</p>
- <div id="devices" class="panel">${local?'正在查找设备…':'网页版可选择电脑上的文件。读取手机目录请打开 Windows 版。'}</div>
- <div class="line">${local?btn('usb','refresh-cw','重新扫描'):`<a class="btn primary" href="${downloadURL}">${icon('download')}下载 Windows 版</a>`}
- ${btn('files','folder-open','选择文件')}</div>
- <small>${local?'只复制所选目录，不修改手机。中断后重新扫描会按内容去重。':'解压完整压缩包，双击 Shiguang.exe，在自动打开的本机页面选择「连接手机」。'}</small>`)
- if(!local)return
- const target=$('#devices')
- try{
-   const result=await api('devices',{})
-   const roots=result.filter(r=>r.event==='root')
-   target.innerHTML=roots.length?`<p>选择要复制的目录</p>${roots.map(r=>`<label class="wrap"><input type="checkbox" value="${r.id}"> ${esc(r.title)}</label>`).join('')}<label>本次复制范围<select id="usbLimit"><option value="20">先试前 20 项</option><option value="100">前 100 项</option><option value="0">所选目录全部内容</option></select></label>${btn('copy','arrow-down-to-line','开始导入','primary')}`:result.length?'已发现设备，但没有可读相册，请解锁并授权。':'尚未发现手机。请检查数据线和设备的 USB 模式。'
- }catch(e){target.textContent=e.message}
-}
 function settings(){
- modal('图库管理',`<p class="muted wrap">${S.demo?'当前是独立的示例图库。':local?'资料库位于 '+esc(S.info.folder)+'，磁盘可用 '+size(S.info.free)+'。':'照片存放在浏览器的本地数据库中，清理站点数据会移除副本。'}</p>
+ modal('图库管理',`<p class="muted wrap">${S.demo?'当前是独立的示例图库。':local?'资料库位于 '+esc(S.info.folder)+'，磁盘可用 '+size(S.info.free)+'。':privacy()}</p>
  ${option('switch','library','切换图库','本机照片与示例分开保存')}
+ ${!local&&!S.demo?btn('forget','trash-2',persistent?'清空已保存图库':'清空本次临时图库','tiny'):''}
  ${option('ai','sparkles','本地智能索引','中文搜图、文字识别和人物分组')}
  <div class="line">${btn('hiddenView','eye-off','已收起')+btn('privateView','lock','私密相册')+btn('rawView','archive','RAW 原件')}</div>
  <div class="divider"></div>
@@ -269,23 +255,17 @@ function settings(){
  ${option('restore','upload','恢复整理记录','按内容指纹匹配已导入的文件')}
  ${local&&!S.demo?btn('verify','shield-check','核对原件完整性'):''}
  <p class="small muted">收起和私密只控制分类显示，不加密文件。备份整库请先关闭程序，再复制完整资料库目录。</p>
- <div class="line"><a class="small" href="${repository}" target="_blank" rel="noopener">GitHub 与使用手册</a><a class="small" href="./demo/credits.txt" target="_blank">示例图来源</a>${local?btn('exit','power','退出程序','tiny'):''}</div>`)
+ <div class="line"><a class="small" href="${repository}" target="_blank" rel="noopener">GitHub 与使用手册</a><a class="small" href="${isOffline?'./credits.txt':'./demo/credits.txt'}" target="_blank">示例图来源</a>${local?btn('exit','power','退出程序','tiny'):''}</div>`)
 }
-function intelligence(){
- modal('本地智能索引',`<p class="muted">${local?'只处理本机图库中的普通可见照片和视频首帧。需要的模型在首次使用时下载，照片留在电脑。':'请使用 Windows 版处理原件。网页版可搜索文件名、日期、备注和手工标注。'}</p>
- ${!local?`<a class="btn primary" href="${downloadURL}">${icon('download')}下载 Windows 版</a>`:S.demo?btn('mine','images','打开本机图库','primary'):
- option('scene','image','中文画面搜索',S.info.models.includes('scene')?'补充索引，完成后从筛选中搜索':'下载约 191 MB 的 Chinese-CLIP 模型并索引')+
- option('ocr','scan-text','照片文字识别','使用内置 RapidOCR，识别结果可直接搜索')+
- option('peopleJob','scan-face','人物分组',S.info.models.includes('people')?'重新检查尚未处理的照片':'下载约 39 MB 的模型，在本地保存人脸特征与候选组')}
- <p class="small muted">人物候选需要本人核对。请只处理已获得授权的照片。索引可停止，下次从未处理项继续。</p>`)
+async function startJob(task,roots=[],consent=false){
+ if(!local||S.demo&&!['usb','probe'].includes(task))return intelligence()
+ if(['people','scene','ocr'].includes(task)&&!consent)return S.info.ai?askAI(task):intelligence()
+ const limit=Number($('#usbLimit')?.value||0)
+ if(task==='usb'&&!limit&&roots.length&&!confirm('将复制所选目录中的全部可读照片和视频到电脑。请确认有足够空间，并核实所选目录。继续吗？'))return
+ await api('job',{task,roots,limit,consent,download:!!(consent&&!S.info.models.includes(task))})
+ dialog.close();await poll()
 }
-async function startJob(task,roots=[]){
- if(!local||S.demo&&task!=='usb')return intelligence()
- await api('job',{task,roots,limit:Number($('#usbLimit')?.value||0)})
- dialog.close()
- await poll()
-}
-const jobs={usb:'手机导入',ocr:'文字识别',scene:'画面索引',people:'人物分组',verify:'核对原件'}
+const jobs={probe:'手机试读',usb:'手机导入',ocr:'文字识别',scene:'画面索引',people:'人物分组',verify:'核对原件'}
 async function poll(initial=false){
  clearTimeout(jobTimer)
  const j=await api('job')
@@ -294,6 +274,12 @@ async function poll(initial=false){
    jobTimer=setTimeout(guard(poll),850)
  }else if(!initial){
    progress.replaceChildren()
+   if(j.task==='probe'){
+     const ok=j.added===1&&j.cleaned&&!j.error
+     return modal(ok?'试读通过':'未完成试读',`<p>${ok?'已从所选目录读取 1 项，临时副本校验通过并已清理。没有写入正式图库。':esc(j.error||'设备可能已锁定或目录为空，请重新扫描后试读。')}</p>
+     <p class="muted">${ok?(j.preview?'预览解码成功。':'本机无法预览该格式，仍可复制原件。'):'请检查数据线、手机授权和本地空间。'} 本次未启用 AI。</p>
+     ${btn('usb','smartphone','返回连接手机','primary')}${btn('dismiss','check','关闭')}`)
+   }
    if(j.task==='usb'&&j.added+j.duplicate)await switchLibrary(false)
    else{await S.load(S.demo,S.private);render()}
    modal(jobs[j.task]+(j.stopped?'已停止':j.error?'中断':'完成'),`<p>成功 ${j.added} 项，重复 ${j.duplicate} 项，失败 ${j.failed} 项。</p>
@@ -302,6 +288,7 @@ async function poll(initial=false){
 }
 async function importFiles(list){
  if(busy||!list.length)return
+ if(!local&&!persistent&&list.length>300&&!confirm('大批量导入可能超出浏览器可用内存。建议分批处理或使用桌面版。仍要继续吗？'))return
  busy=true;cancel=false;dialog.close()
  let counts={added:0,duplicate:0,skipped:0,failed:0},i=0,last=''
  try{
@@ -312,7 +299,7 @@ async function importFiles(list){
    }
    if(counts.added+counts.duplicate)await switchLibrary(false)
    modal(cancel?'已停止导入':'导入结果',`<p>新增 ${counts.added} 项，重复 ${counts.duplicate} 项，跳过 ${counts.skipped} 项，失败 ${counts.failed} 项。</p>
-   <p class="error wrap">${esc(last)}</p><p class="small muted">${counts.skipped?'会跳过隐藏目录、空文件和不支持的格式。':''}${local?'原件副本保存在电脑。':'浏览器数据可能被清理，请保留原件。'}</p>${btn('dismiss','check','查看图库','primary')}`)
+   <p class="error wrap">${esc(last)}</p><p class="small muted">${counts.skipped?'会跳过隐藏目录、空文件和不支持的格式。':''}${privacy()}</p>${btn('dismiss','check','查看图库','primary')}`)
  }finally{busy=false;progress.replaceChildren()}
 }
 function filterDialog(){
@@ -321,7 +308,7 @@ function filterDialog(){
  <div class="row"><label class="grow">类型<select id="kind"><option value="">全部</option><option value="image">照片</option><option value="video">视频</option></select></label>
  <label class="grow">时间<select id="order"><option value="desc">从新到旧</option><option value="asc">从旧到新</option></select></label></div>
  <div class="line"><label><input type="checkbox" id="camera" ${f.camera?'checked':''}> 相机拍摄</label><label><input type="checkbox" id="star" ${f.star?'checked':''}> 收藏</label></div>
- ${local&&!S.demo&&page!=='private'?`<label>画面描述<input id="scene" placeholder="例如，傍晚的海边" value="${esc(f.scene)}"></label><button data-do="ai" class="ghost tiny">管理智能索引 ↗</button>`:''}
+ ${local&&S.info.ai&&!S.demo&&page!=='private'?`<label>画面描述<input id="scene" placeholder="例如，傍晚的海边" value="${esc(f.scene)}"></label><button data-do="ai" class="ghost tiny">管理智能索引 ↗</button>`:''}
  <label>排除词<input id="exclude" value="${esc(f.exclude)}"></label>
  <div class="between">${btn('reset','rotate-ccw','重置')+btn('apply','check','应用筛选','primary')}</div>`)
  $('#order').value=order;$('#kind').value=f.kind||''
@@ -360,6 +347,8 @@ function restore(){
 
 
 async function act(a,b){
+ if(a.startsWith('ask-'))return askAI(a.slice(4))
+ if(a.startsWith('run-'))return startJob(a.slice(4),[],true)
  if(a.startsWith('hero')){hero=Number(a.slice(4));render();return}
  if(a.startsWith('del')&&confirm('删除这个专题？照片会保留。')){
    await S.save({},{topics:S.prefs.topics.filter((_,i)=>i!==Number(a.slice(3)))})
@@ -371,19 +360,34 @@ async function act(a,b){
  case 'usb':return usb()
  case 'import':return imports()
  case 'files':case 'folder':return $('#'+a).click()
- case 'copy':return startJob('usb',$$('#devices input:checked').map(el=>el.value))
+ case 'copy':case 'probe':return startJob(a==='probe'?'probe':'usb',$$('#devices input:checked').map(el=>el.value))
  case 'cancel':cancel=true;return
  case 'stop':return api('stop',{})
  case 'settings':return settings()
  case 'backup':return backup()
  case 'restore':return restore()
  case 'ai':return intelligence()
- case 'scene':case 'ocr':case 'verify':return startJob(a)
- case 'peopleJob':return startJob('people')
+ case 'verify':return startJob(a)
+ case 'clearAI':
+   if(!confirm('将移除本图库的 OCR 文字、向量、自动分组、组名和校对记录。保留原件、模型文件、手填人物和备注。此操作无法撤销，继续吗？'))return
+   await api('clear-ai',{confirm:'clear'});await S.load(false,S.private);dialog.close();await navigate('all');say('本图库 AI 索引已清除');return
+ case 'forget':
+   if(busy)return say('请等待导入结束')
+   if(!confirm(persistent?'将移除当前浏览器已保存的拾光照片副本、缩略图与整理记录。请先备份。确认清空？':'将移除本次临时导入和未导出的整理记录。确认清空？'))return
+   await clearBrowser();usePersistent(false);return switchLibrary(true)
  case 'privateView':case 'rawView':case 'hiddenView':return navigate(a.slice(0,-4))
  case 'switch':
-   return modal('切换图库',option('mine','hard-drive',local?'本机图库':'浏览器图库','查看自己导入的照片和视频')+option('demo','images','示例图库','20 张风景与日常照片，使用虚构的时间和地点')+(!local?option('usb','smartphone','Windows 版','连接手机，下载和使用本地工具'):''))
- case 'demo':case 'mine':return switchLibrary(a==='demo')
+   return modal('切换图库',option('mine','hard-drive',local?'本机图库':'临时图库',local?'在这台电脑的独立资料库内保存':'默认模式，刷新或关闭页面后清空')+
+     (!local&&!isOffline?option('persist','save','浏览器保存','可打开早期版本存在本浏览器的图库。仅在可信电脑上使用。'):'')+
+     option('demo','images','示例图库','20 张示例照片，时间和地点为虚构')+
+     (!local?option('usb','smartphone','连接手机与下载','适配 Windows、macOS、Linux 和移动设备'):''))
+ case 'demo':case 'mine':case 'persist':{
+   if(busy)return say('请等待导入结束')
+   if(a==='persist'&&!confirm('浏览器保存模式会把新导入的文件和备注持久写入本站 IndexedDB，同一域名的其他网页也可能读取。已在临时图库的照片不会迁移。确认打开？'))return
+   const previous=persistent
+   try{usePersistent(a==='persist');await switchLibrary(a==='demo')}catch(e){usePersistent(previous);throw e}
+   return
+ }
  case 'exit':
    if(busy)return say('请先等待导入结束')
    await api('exit',{});dialog.close();document.body.innerHTML='<div class="empty">拾光已退出，可以关闭此窗口。</div>';return
@@ -430,7 +434,8 @@ async function act(a,b){
  case 'batchPrivate':return batch({private:!S.private})
  case 'export':
    if(!selected.size)return say('请先选照片')
-   return modal('导出 '+selected.size+' 项',option('zip','download','下载原件','多项按选择顺序打包，并附选片清单')+option('csv','file-text','导出 CSV','文件名、时间、人物、备注和内容指纹')+option('book','book-open','离线网页画册','包含预览、日期和备注，分享前请检查内容'))
+   return modal('导出 '+selected.size+' 项',option('safe','shield-check','导出分享副本','仅静态照片，移除 EXIF、定位、原文件名和备注。请检查画面中的敏感信息。')+option('zip','download','下载原件','可能含定位信息。多项按顺序打包，附选片清单。')+option('csv','file-text','导出 CSV','文件名、时间、人物、备注和内容指纹')+option('book','book-open','离线网页画册','包含预览、日期和备注，分享前请检查内容'))
+ case 'safe':return safeCopies(picked())
  case 'zip':return originals(picked())
  case 'book':return offline(picked(),'拾光选片')
  case 'csv':return download(manifest(picked()),'拾光选片.csv','text/csv')

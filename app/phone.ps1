@@ -14,11 +14,18 @@ function Get-EntryKey($value) {
     finally { $h.Dispose() }
 }
 function Test-SafeName([string]$s) {
-    return ($s -and $s -notmatch '^[.]|[\\/:*?"<>|\x00-\x1f]|[ .]$|^(hiddenAlbum|private|desktop\.ini|CON|AUX|PRN|NUL|COM[0-9]|LPT[0-9])(\.|$)|^(隐藏相册|已隐藏|私密|回收站)')
+    return ($s -and $s -notmatch '^[.]|[\\/:*?"<>|\x00-\x1f]|[ .]$|^(desktop\.ini|CON|AUX|PRN|NUL|COM[0-9]|LPT[0-9])(\.|$)|^(hiddenAlbum|private|secure folder|locked folder|隐藏相册|已隐藏|私密|回收站|保密柜)')
 }
 function Get-RealName($item) {
-    $n = $item.ExtendedProperty('System.FileName')
+    $n = $null
+    try { $n = $item.ExtendedProperty('System.FileName') } catch {}
     if (!$n) { $n = $item.Name }
+    if (!$item.IsFolder -and ![IO.Path]::GetExtension($n)) {
+        try {
+            $ext = $item.ExtendedProperty('System.FileExtension')
+            if ($ext -match '^\.[a-zA-Z0-9]{2,5}$') { $n += $ext }
+        } catch {}
+    }
     return [string]$n
 }
 function Read-MediaFolder($folder, $relative, $depth) {
@@ -28,9 +35,11 @@ function Read-MediaFolder($folder, $relative, $depth) {
         Start-Sleep -Milliseconds 350
         $items = $folder.Items()
     }
+    try { if ($folder.ParseName('.nomedia')) { return } } catch {}
     foreach ($item in $items) {
         if ($req.limit -and $script:copied -ge $req.limit) { return }
         if (Test-Path -LiteralPath $req.cancel) { throw 'cancelled' }
+        if ($item.IsLink) { continue }
         $name = Get-RealName $item
         if (!(Test-SafeName $name)) { continue }
         $path = "$relative/$name"
@@ -40,7 +49,9 @@ function Read-MediaFolder($folder, $relative, $depth) {
         }
         $ext = [IO.Path]::GetExtension($name).TrimStart('.').ToLowerInvariant()
         if ($req.ext -notcontains $ext) { continue }
-        $size = [long]$item.ExtendedProperty('System.Size')
+        $size = 0
+        try { $size = [long]$item.ExtendedProperty('System.Size') } catch {}
+        if (!$size) { try { $size = [long]$item.Size } catch {} }
         if ($size -le 0) { Write-EventJson @{event='failed';name=$name;error='unavailable'};continue }
         try {
             $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($req.stage))
@@ -53,6 +64,7 @@ function Read-MediaFolder($folder, $relative, $depth) {
             $dest.CopyHere($item,1556)
             $until = [DateTime]::Now.AddSeconds([Math]::Max(60.0,($size/1MB)*3))
             while ($true) {
+                if (Test-Path -LiteralPath $req.cancel) { throw 'cancelled' }
                 if ([IO.File]::Exists($target) -and (Get-Item -LiteralPath $target).Length -eq $size) {
                     try {
                         $probe = [IO.File]::Open($target,'Open','Read','None')
@@ -83,14 +95,14 @@ function Find-Roots($folder,$label,$device,$depth) {
         if (!$entry.IsFolder -or $entry.IsLink -or !(Test-SafeName $entry.Name)) { continue }
         $n=$entry.Name
         $title="$label / $n"
-        if ($n -match '^(DCIM|Pictures|Movies|Camera|Images|照片|图片|相机|\d{6}[_a-zA-Z0-9]*|\d{3}APPLE)$') {
+        if ($n -match '^(DCIM|Pictures|Movies|Camera|Images|照片|图片|相机|视频|相片|照片图库|カメラ|사진|Bilder|Imágenes|Immagini|Fotos|Фотографии|\d{6}[_a-zA-Z0-9]*|\d{3}APPLE)$') {
             $id=Get-EntryKey "$device|$title|$($entry.Path)"
             if ($req.action -eq 'list') { Write-EventJson @{event='root';id=$id;title=$title} }
             elseif ($req.roots -contains $id) {
                 $script:found++
                 Read-MediaFolder $entry.GetFolder $n 0
             }
-        } elseif ($depth -eq 0 -and $n -notmatch '^(Android|Download|Music|Documents)$') {
+        } elseif (($depth -eq 0 -and $n -notmatch '^(Android|Download|Music|Documents)$') -or ($depth -eq 1 -and $n -match '^(storage|media|internal storage|SD Card|内部存储|存储卡|100MEDIA)$')) {
             Find-Roots $entry.GetFolder $title $device ($depth+1)
         }
     }
@@ -104,9 +116,26 @@ try {
     } else {
         foreach ($device in $shell.NameSpace(17).Items()) {
             if (!$device.IsFolder -or $device.IsFileSystem -or $device.IsLink) { continue }
-            if ($device.Path -notmatch 'usb#|wpd|35786d3c-b075-49b9-88dd-029876e11c01|vid_[0-9a-f]{4}' -and $device.Name -notmatch 'iphone|ipad|android') { continue }
+            if ($device.Path -notmatch 'usb#|wpd|mtp#|ptp#|35786d3c-b075-49b9-88dd-029876e11c01|vid_[0-9a-f]{4}' -and $device.Name -notmatch 'iphone|ipad|android|portable device|便携设备') { continue }
             Write-EventJson @{event='device';title=$device.Name}
-            Find-Roots $device.GetFolder $device.Name $device.Path 0
+            try { Find-Roots $device.GetFolder $device.Name $device.Path 0 }
+            catch {
+                if ($req.action -eq 'copy') { throw }
+                Write-EventJson @{event='locked'}
+            }
+        }
+        foreach ($drive in [IO.DriveInfo]::GetDrives()) {
+            if ($drive.DriveType -ne [IO.DriveType]::Removable -or !$drive.IsReady) { continue }
+            $dir=Join-Path $drive.RootDirectory.FullName 'DCIM'
+            if (![IO.Directory]::Exists($dir)) { continue }
+            if (((Get-Item -LiteralPath $dir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+            $title="可移动盘 $($drive.Name) / DCIM"
+            $id=Get-EntryKey "$title|$($drive.VolumeLabel)|$($drive.TotalSize)"
+            if ($req.action -eq 'list') { Write-EventJson @{event='root';id=$id;title=$title} }
+            elseif ($req.roots -contains $id) {
+                $script:found++
+                Read-MediaFolder ($shell.NameSpace($dir)) 'DCIM' 0
+            }
         }
     }
     if ($req.action -eq 'copy' -and $script:found -ne $req.roots.Count) { throw 'offline' }

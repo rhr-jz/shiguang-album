@@ -3,6 +3,8 @@ import os
 import secrets
 import shutil
 import threading
+import tempfile
+import sys
 import uuid
 from pathlib import Path
 from typing import Literal
@@ -30,9 +32,12 @@ class Mark(BaseModel):
 
 
 class Job(BaseModel):
-    task: Literal['usb','ocr','scene','people','verify']
+    model_config = ConfigDict(extra='forbid')
+    task: Literal['usb','probe','ocr','scene','people','verify']
     roots: list[str] = Field(default_factory=list,max_length=500)
     limit: Literal[0,20,100] = 0
+    consent: bool = False
+    download: bool = False
 
 
 class Runner:
@@ -53,15 +58,27 @@ class Runner:
     def run(self, job):
         state = self.info
         try:
-            if job.task == 'usb':
-                for msg in phone.events(self.lib, job.roots, self.stop, limit=job.limit):
-                    event = msg['event']
-                    if event == 'copy':
-                        state['current'] = msg['name']
-                    elif event in {'added','duplicate','failed'}:
-                        state[event] += 1
-                        if event == 'failed':
-                            state['lastError'] = msg['name']
+            if job.task in ('usb','probe'):
+                from .library import digest
+                probe=job.task=='probe'
+                with tempfile.TemporaryDirectory(dir=self.lib.stage) as tmp:
+                    target=Library(tmp) if probe else self.lib
+                    for msg in phone.events(target, job.roots, self.stop, limit=1 if probe else job.limit):
+                        event = msg['event']
+                        if event == 'copy':
+                            state['current'] = '正在试读' if probe else msg['name']
+                        elif event in {'added','duplicate','failed'}:
+                            state[event] += 1
+                            if event == 'failed' and not probe:
+                                state['lastError'] = msg['name']
+                    if probe and state['added']:
+                        with target.db() as db:
+                            key,ext,meta=db.execute('SELECT id,ext,meta FROM media').fetchone()
+                            if digest(target.original(key,ext))!=key:
+                                raise ValueError('临时副本校验失败')
+                            state['preview']=not json.loads(meta).get('noPreview')
+                if probe:
+                    state['cleaned']=True
                 if not sum(state[x] for x in ('added','duplicate','failed')):
                     state['error'] = '目录为空或设备不可读，请解锁手机重试'
             elif job.task == 'verify':
@@ -76,11 +93,14 @@ class Runner:
                     path = self.lib.original(key,ext)
                     state['added' if path.is_file() and digest(path)==key else 'failed'] += 1
             else:
-                intelligence.index(self.lib, job.task, self.stop, state)
+                with self.lib.db() as db:
+                    db.execute('INSERT OR IGNORE INTO consent VALUES(?)',(job.task,))
+                intelligence.index(self.lib, job.task, self.stop, state, job.download)
         except ValueError as er:
             state['error'] = str(er)[:240]
         except Exception as er:
-            state['error'] = type(er).__name__ + ' · 请检查网络、模型文件与剩余空间'
+            state['error'] = ('试读中断，请检查设备和暂存空间。' if job.task=='probe' else
+                              type(er).__name__ + ' · 请检查设备、模型文件与剩余空间')
         finally:
             state.update(running=False, stopped=self.stop.is_set(), current='')
             self.lock.release()
@@ -94,15 +114,19 @@ def create_app(folder, port, token, shutdown=None):
     session = secrets.token_hex(32)
     service = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     known = set()
+    opened = False
+    ai_available = intelligence.available()
 
     @service.middleware('http')
     async def protect(req:Request, call_next):
+        nonlocal opened
         h = req.headers
         if h.get('host') != host:
             return Response(status_code=403)
         if req.url.path.startswith('/start/'):
-            if not secrets.compare_digest(req.url.path.encode(), ('/start/'+token).encode()):
+            if opened or not secrets.compare_digest(req.url.path.encode(), ('/start/'+token).encode()):
                 return Response(status_code=403)
+            opened = True
             response = RedirectResponse('/')
             response.set_cookie(cookie,session,httponly=True,samesite='strict')
         elif req.cookies.get(cookie) != session:
@@ -126,7 +150,17 @@ def create_app(folder, port, token, shutdown=None):
     def library(private:bool=False):
         with lib.db() as db:
             prefs = {k:json.loads(v) for k,v in db.execute('SELECT key,value FROM state')}
-        return dict(items=[x for x in lib.items() if bool(x.get('private')) == private],
+            consent = [x[0] for x in db.execute('SELECT task FROM consent')]
+            has_ai = bool(db.execute('SELECT 1 FROM features LIMIT 1').fetchone())
+        items=[]
+        for item in lib.items():
+            if bool(item.get('private'))!=private:
+                continue
+            if private or item.get('hidden') or 'ocr' not in consent: item['ocr']=''
+            if private or item.get('hidden') or 'scene' not in consent: item['indexed']=False
+            if private or item.get('hidden') or 'people' not in consent: item['faces']=[]
+            items.append(item)
+        return dict(items=items, platform=sys.platform, ai=ai_available, consent=consent, hasAI=has_ai,
                     state=prefs, folder=str(lib.root), free=shutil.disk_usage(lib.root).free,
                     models=[t for t,files in intelligence.FILES.items() if all((lib.models/f[0]).is_file() for f in files)])
 
@@ -137,6 +171,10 @@ def create_app(folder, port, token, shutdown=None):
                 if not db.execute('SELECT 1 FROM media WHERE id=?',(key,)).fetchone():
                     raise HTTPException(404, '找不到媒体')
                 db.execute('INSERT OR REPLACE INTO marks VALUES(?,?)',(key,val.model_dump_json()))
+                if val.private or val.hidden:
+                    db.execute('DELETE FROM features WHERE id=?',(key,))
+                    if db.execute("SELECT 1 FROM sqlite_master WHERE name='centers'").fetchone():
+                        db.execute('DELETE FROM centers WHERE substr(key,1,16)=?',(key[:16],))
         return True
 
     @service.post('/api/state')
@@ -148,9 +186,10 @@ def create_app(folder, port, token, shutdown=None):
         return True
 
     @service.get('/api/media/{variant}/{key}')
-    def media(variant:Literal['thumb','large','file','video'],key:str):
+    def media(variant:Literal['thumb','large','file','video'],key:str,private:bool=False):
         with lib.db() as db:
-            row = db.execute('SELECT ext,meta FROM media WHERE id=?',(key,)).fetchone()
+            row = db.execute("""SELECT ext,meta FROM media LEFT JOIN marks USING(id)
+                WHERE id=? AND coalesce(json_extract(value,'$.private'),0)=?""",(key,private)).fetchone()
         if not row:
             raise HTTPException(404)
         ext, raw = row
@@ -185,9 +224,35 @@ def create_app(folder, port, token, shutdown=None):
 
     @service.post('/api/job')
     def start(job:Job):
-        if job.task=='usb' and (not job.roots or not set(job.roots).issubset(known)):
+        if job.task in ('usb','probe') and (not job.roots or not set(job.roots).issubset(known)):
             raise HTTPException(400, '请重新扫描手机并选择目录')
+        if job.task=='probe' and len(job.roots)!=1:
+            raise HTTPException(400,'试读请只勾选一个目录。')
+        if job.task in intelligence.FILES and (not ai_available or not job.consent):
+            raise HTTPException(403,'当前版本或本次操作没有启用 AI 分析。')
         return runner.start(job)
+
+    @service.post('/api/clear-ai')
+    def clear_ai(body:dict):
+        if body.get('confirm')!='clear':
+            raise HTTPException(400,'需要确认清除')
+        if not runner.lock.acquire(blocking=False):
+            raise HTTPException(409,'请先停止后台任务')
+        try:
+            with lib.db() as db:
+                db.execute('BEGIN IMMEDIATE')
+                db.execute('DELETE FROM features')
+                db.execute('DELETE FROM consent')
+                db.execute('DROP TABLE IF EXISTS centers')
+                db.execute("DELETE FROM state WHERE key='names'")
+                db.execute("""UPDATE marks SET value=json_remove(value,'$.facesEdit')
+                              WHERE json_type(value,'$.facesEdit') IS NOT NULL""")
+                db.commit()
+                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+            intelligence.encoder.cache_clear()
+        finally:
+            runner.lock.release()
+        return True
 
     @service.get('/api/job')
     def job():
@@ -200,6 +265,9 @@ def create_app(folder, port, token, shutdown=None):
 
     @service.post('/api/rank')
     def rank(body:dict[str,str]):
+        with lib.db() as db:
+            if not ai_available or not db.execute("SELECT 1 FROM consent WHERE task='scene'").fetchone():
+                raise HTTPException(403,'请先在本地智能索引中启用画面搜索。')
         return intelligence.rank(lib,body.get('query',''),body.get('other',''),body.get('exclude',''))
 
     @service.post('/api/exit')

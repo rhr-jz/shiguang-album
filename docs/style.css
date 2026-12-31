@@ -192,3 +192,26 @@ dialog.wide{width:min(1050px,95vw)}
 #msg,#viewerMsg{margin-top:10px;color:var(--green);font-size:16px}
 @media(max-width:700px){.dayhead{gap:7px;white-space:nowrap}.dayhead h2{font-size:18px}.dayhead small{font-size:14px}.dayhead button{font-size:0;gap:0}.dayhead button svg{width:18px}.season .cover{height:120px}.month{gap:1px}.month span,.month button{height:24px}.lightbox .stage button{padding:7px}}
 @media(max-width:370px){header .mobile:not(button),.tools small,.dayhead small{display:none}header{gap:1px}.tools button{padding:5px 7px}}
+
+
+.connection{background:#e4f1e9;color:#204f41;border-radius:14px;padding:14px 16px;margin-bottom:17px}
+.connection p{margin:7px 0 0;font-size:15px}
+.connection span{font-size:17px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.twocol section{background:#eef1eb;border-radius:12px;padding:12px;font-size:17px}
+.twocol small{display:block;margin-top:6px}
+.steps{margin:0}
+#devices h3{font-size:18px}
+#devices p,.tips p{font-size:16px;color:var(--muted);margin:8px 0}
+#devices{padding:16px}
+#devices label{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+#devices label input{flex:none}
+#devices select{margin:0;flex:1;padding-inline:9px}
+#devices .row{margin:13px 0}
+#devices .roots{max-height:22vh;overflow:auto}
+#devices .divider{margin:12px 0}
+.tips{margin-top:15px;font-size:16px}
+.tips summary{cursor:pointer;color:var(--green)}
+.downloads .btn{font-size:16px}
+#modal .head{margin-bottom:12px}
+@media(max-width:465px){.twocol{gap:7px}.twocol section{padding:10px}.twocol small{font-size:14px}#devices .row{flex-wrap:wrap}#devices .row select{min-width:136px}#devices button,.downloads .btn{font-size:15px;padding:8px 10px}}

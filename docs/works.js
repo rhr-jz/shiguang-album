@@ -372,7 +372,7 @@ function places(root,ms,ctx){
  c.onpointercancel=()=>drag=null
  const obs=new ResizeObserver(paint);obs.observe(c)
  fit()
- Promise.all([fetch('./modules/map-earth.json').then(r=>r.json()),document.fonts.ready]).then(([d])=>{data=d;paint()})
+ Promise.all([globalThis.sgBundle?.earth||fetch('./modules/map-earth.json').then(r=>r.json()),document.fonts.ready]).then(([d])=>{data=d;paint()})
  return ()=>obs.disconnect()
 }
 function persons(root,ms,ctx,family=false){

@@ -7,14 +7,18 @@ root=Path(__file__).resolve().parents[1]
 url=sys.argv[1]
 (root/'.work').mkdir(exist_ok=True)
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL','msedge'),args=['--enable-unsafe-swiftshader'])
+    engine=os.getenv('ENGINE','chromium')
+    browser=(pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL','msedge'),args=['--enable-unsafe-swiftshader'])
+             if engine=='chromium' else getattr(pw,engine).launch())
     p=browser.new_page(viewport={'width':1366,'height':870})
-    p.set_default_timeout(5500)
+    p.set_default_timeout(15000)
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.on('console',lambda m:errors.append(m.text[:180]) if m.type=='error' else None)
     p.on("dialog",lambda d:d.accept())
-    p.goto(url)
+    external=[]
+    p.on('request',lambda r:external.append(r.method) if url.startswith('file:') and r.url.startswith(('http:','https:')) else None)
+    p.goto(url,timeout=90000,wait_until='domcontentloaded')
     def click(a,pre=''):
         p.locator(f'{pre} [data-do="{a}"]:visible').first.click()
         p.wait_for_timeout(110)
@@ -34,6 +38,8 @@ with sync_playwright() as pw:
     expect(p.locator('#frame')).to_be_visible()
     close()
     click('usb')
+    expect(p.locator('#devices')).to_be_visible()
+    snap('usb')
     close()
     nav('places')
     p.wait_for_timeout(500)
@@ -75,15 +81,20 @@ with sync_playwright() as pw:
         expect(p.locator('#viewerMsg')).to_contain_text('已保存')
         click('star','#viewer')
         close()
-        p.reload()
+        desktop='127.0.0.1' in url and '/start/' in url
+        if desktop:p.reload()
         p.locator('#q').fill('春日')
         expect(p.locator('.tile')).to_have_count(1)
         click('reset')
         click('select')
         click('all','#tray')
         click('export','#tray')
-        with p.expect_download() as info:click('zip')
+        with p.expect_download() as copy:click('safe')
         import zipfile
+        with zipfile.ZipFile(copy.value.path()) as z:
+            assert z.namelist()==['photo-001.jpg','photo-002.jpg','photo-003.jpg']
+            assert all(b'Exif\x00\x00' not in z.read(name) for name in z.namelist())
+        with p.expect_download() as info:click('zip')
         with zipfile.ZipFile(info.value.path()) as z:
             assert len(z.namelist())==4 and '选片.csv' in z.namelist() and z.testzip() is None
         print('export verified')
@@ -103,6 +114,26 @@ with sync_playwright() as pw:
             p.set_viewport_size({'width':width,'height':850})
             p.wait_for_timeout(200)
             assert p.evaluate('document.documentElement.scrollWidth')<=width, width
+        if not desktop:
+            p.reload(timeout=90000)
+            expect(p.locator('.mode')).to_contain_text('示例图库')
+            click('switch')
+            click('mine')
+            expect(p.locator('.tile')).to_have_count(0)
+            if not url.startswith('file:'):
+                click('switch')
+                click('persist')
+                p.set_input_files('#files',samples[:1])
+                expect(p.locator('#modal')).to_contain_text('新增 1 项',timeout=20000)
+                close()
+                p.reload(timeout=90000)
+                click('switch')
+                click('persist')
+                expect(p.locator('.tile')).to_have_count(1)
+                click('settings')
+                click('forget')
+                expect(p.locator('.mode')).to_contain_text('示例图库')
+    assert not external,external
     print('errors',errors)
     assert not errors, errors
     browser.close()
