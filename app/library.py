@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PIL import Image, ImageOps, ImageDraw
-from pillow_heif import register_heif_opener
+from pi_heif import register_heif_opener
 
 register_heif_opener()
 PICTURE = set('jpg jpeg jpe png heic heif hif webp gif avif tif tiff bmp'.split())

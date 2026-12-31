@@ -6,4 +6,5 @@ if ($LASTEXITCODE) { throw 'Build failed' }
 & $Python scripts/notices.py
 if ($LASTEXITCODE) { throw 'License collection failed' }
 Copy-Item README.md dist/Shiguang/README.md
+Copy-Item preview.jpg dist/Shiguang/preview.jpg
 Compress-Archive -Path dist/Shiguang -DestinationPath dist/Shiguang-Windows-x64.zip -Force

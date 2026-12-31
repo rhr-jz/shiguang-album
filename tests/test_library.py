@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import shutil
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -9,6 +10,7 @@ import unittest
 from PIL import Image
 from app.library import Library, digest
 from app.phone import events
+from scripts.legacy import transfer
 
 
 class AlbumTest(unittest.TestCase):
@@ -58,6 +60,31 @@ class AlbumTest(unittest.TestCase):
         item, = self.lib.items()
         self.assertTrue(item['noPreview'])
         self.assertEqual(item['kind'],'raw')
+
+    def test_legacy_matches_only_visible_and_keeps_edits(self):
+        self.copy()
+        key = digest(self.file)
+        old = self.root / "old"
+        (old / 'data').mkdir(parents=True)
+        db = sqlite3.connect(old / 'data/photos.db')
+        try:
+            db.executescript("""
+                CREATE TABLE public_library_v1(sha,star,pin,note,hidden);
+                CREATE TABLE features(sha,model,vec);
+                CREATE TABLE ocr_text(sha,content);
+            """)
+            db.execute('INSERT INTO public_library_v1 VALUES(?,1,0,?,1)', (key,'caption'))
+            db.commit()
+            self.assertEqual(transfer(old,self.lib.root,True)['matched'],0)
+            db.execute('UPDATE public_library_v1 SET hidden=0')
+            db.commit()
+            self.assertEqual(transfer(old,self.lib.root)['matched'],1)
+            self.assertNotIn('note',next(self.lib.items()))
+            self.assertEqual(transfer(old,self.lib.root,True)['new_marks'],1)
+            self.assertEqual(transfer(old,self.lib.root,True)['new_marks'],0)
+            self.assertEqual(next(self.lib.items())['note'],'caption')
+        finally:
+            db.close()
 
     @unittest.skipUnless(os.name=='nt','Requires Windows Shell')
     def test_windows_shell_roundtrip(self):
