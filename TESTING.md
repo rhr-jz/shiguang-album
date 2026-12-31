@@ -4,12 +4,16 @@
 
 欢迎来试用拾光。你可以先玩两分钟示例图库，喜欢再导入自己的照片。无需账号、API 密钥或 AI 订阅。以下测试任选一条就有帮助。
 
+[打开可搜索的提示词库](https://rhr-jz.github.io/shiguang-album/prompts.html) · [直接复制七彩虹图任务](https://rhr-jz.github.io/shiguang-album/prompts.html#p01) · [已验证范围与下载校验](https://github.com/rhr-jz/shiguang-album/blob/main/VALIDATION.md)
+
 ## 路线一　用示例照片体验两分钟
 
 1. 打开网页。默认有 20 张示例照片，首次打开可能要等字体和图片加载。手机点左上角菜单。若之前换过图库，点顶部图库名称，选择「示例图库」。
 2. 点「创作工坊」。看哪种颜色占比最高，点「导出 PNG」。切换「一线光」移动滑块，再试「像素墙」。一线光每张只占一列，20 张照片导出的文件只有 20 像素宽。
 3. 到「人生地图」点带数字的小照片，查看这一带的选片。到「记忆展馆 → 我的四季」换一张春天的照片，试试完整显示和铺满画框。点保存选片，再导出四联图。
 4. 如果愿意，告诉我们最想保留的功能、最容易迷路的一步，以及哪个画面不够好看。[提交公开反馈](https://github.com/rhr-jz/shiguang-album/issues/new?template=testing.yml) 需要 GitHub 账号，也可以把文末的简短模板发给邀请你的人。
+
+![示例图库的七彩虹图与工坊操作入口](https://raw.githubusercontent.com/rhr-jz/shiguang-album/main/examples/creative-studio.png)
 
 ## 路线二　用自己的几张照片
 

@@ -4,7 +4,7 @@
 
 **首次试用，先打开 [网页版](https://rhr-jz.github.io/shiguang-album/)，用 20 张示例照片点「创作工坊 → 七彩虹图」。** 可以直接下载你的第一幅色彩作品。无需登录、安装模型或提供私人照片。手机上点左上角菜单即可找到工坊。
 
-[好友试用指南](TESTING.md) · [48 条创作提示词](PROMPTS.md) · [连接自己的本地 AI](LOCAL_AI.md) · [提交反馈](https://github.com/rhr-jz/shiguang-album/issues/new?template=testing.yml)
+[好友试用指南](TESTING.md) · [搜索和复制 48 条提示词](https://rhr-jz.github.io/shiguang-album/prompts.html) · [提示词全文](PROMPTS.md) · [连接自己的本地 AI](LOCAL_AI.md) · [测试记录](https://github.com/rhr-jz/shiguang-album/blob/main/VALIDATION.md) · [提交反馈](https://github.com/rhr-jz/shiguang-album/issues/new?template=testing.yml)
 
 [体验网页版](https://rhr-jz.github.io/shiguang-album/)　·　[下载 Windows x64 测试版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.3.0/Shiguang-Windows-x64.zip)　·　[版本记录](https://github.com/rhr-jz/shiguang-album/releases)
 

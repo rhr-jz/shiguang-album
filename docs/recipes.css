@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f2;color:#233d34;font:400 var(--wenkai-size)/1.55 var(--wenkai);-webkit-text-stroke:.009em}
+main{width:min(1220px,92%);margin:auto;padding-bottom:70px}
+a{color:#165f50;text-underline-offset:4px}
+header,header a,nav,footer,.filters,.type{display:flex;align-items:center;gap:14px}
+header,footer{justify-content:space-between}
+header{padding:24px 0}header a{text-decoration:none}header>a{font-size:24px;letter-spacing:.06em}nav{font-size:17px;gap:24px}
+.hero{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;background:#faf7ed;border:1px solid #e7e3d6;border-radius:20px;padding:clamp(20px,3vw,48px);gap:22px}
+.hero img{width:100%}
+small,.type,.help,details{color:#526b60}
+h1,h2,strong{font-weight:400;-webkit-text-stroke:.025em}
+h1{font-size:clamp(27px,3vw,42px);line-height:1.3;text-wrap:balance;margin:10px 0 14px}
+p{margin:0 0 1em}
+h2{font-size:24px;margin:15px 0 12px}
+details,.help{font-size:17px;margin:16px 0}
+summary{color:#216456;cursor:pointer}details p{margin:10px 0}
+input,select,textarea,button,dialog{font:inherit;font-size:17px;border-radius:10px;padding:10px 15px;border:1px solid #d5dfd8;color:inherit;background:white;min-width:0}
+button{cursor:pointer;background:#216456;color:white;border:none}
+button:hover{background:#154b40}
+input{flex:1}
+output{min-width:50px;text-align:right;font-size:16px}
+.filters{margin:22px 0}
+.catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+article{display:flex;flex-direction:column;padding:25px;background:white;border:1px solid #dce5dd;border-radius:17px;scroll-margin-top:20px}
+[hidden]{display:none!important}
+article:target{outline:2px solid #3c8e73}
+.type{font-size:15px;gap:12px}
+.type span{margin-left:auto}
+strong{font-size:21px;color:#247164}
+footer{margin-top:auto;border-top:1px solid #e6ede6;padding-top:16px;font-size:15px}
+#notice:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#163e35;color:#fff;padding:10px 18px;border-radius:12px;white-space:nowrap;font-size:16px}
+dialog{width:min(500px,92vw)}dialog::backdrop{background:#10251b77}textarea{display:block;width:100%;margin:14px 0}
+@media(max-width:780px){
+ .hero,.catalog{grid-template-columns:1fr}
+ header{padding:15px 0;gap:7px}header>a{font-size:18px;gap:6px;letter-spacing:0}header img{width:27px;height:auto}
+ nav{gap:9px;font-size:14px}.hero{gap:8px}.hero img{max-width:285px;justify-self:center}
+ article{padding:17px}.filters{gap:7px;flex-wrap:wrap}input{flex-basis:100%}output{margin-left:auto}
+ h2{font-size:22px}.help,details{font-size:16px}
+}
