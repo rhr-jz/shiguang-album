@@ -1,10 +1,11 @@
 import {usb,privacy,intelligence,askAI} from './connect.js'
-import {offline as isOffline,persistent,usePersistent,clearBrowser,store as S,local,api,markOf,ingest,repository,downloadURL} from './store.js'
+import {offline as isOffline,persistent,usePersistent,clearBrowser,store as S,local,api,markOf,ingest,repository} from './store.js'
 import {$,$$,icon,esc,btn,photo,date,human,size,duration,mark,modal,dialog,viewer,say,guard,hydrate,saveBlob,download,csv,manifest,originals,offline,safeCopies} from './ui.js'
 import {works} from './works.js'
 import {studio} from './studio.js'
 
 const rail=$('#rail'),bar=$('#bar'),main=$('#main'),tray=$('#tray'),progress=$('#progress')
+const web=!local&&!isOffline
 const nav={
  all:['images','全部照片'],daily:['sparkles','每日精选'],star:['heart','我的收藏'],video:['video','视频'],
  places:['map','人生地图'],people:['users','人物'],works:['landmark','记忆展馆'],raw:['archive','RAW 原件'],hidden:['eye-off','已收起'],private:['lock','私密相册']
@@ -16,7 +17,7 @@ function clear(){
  selected.clear();selecting=false;similar=scores=null;filters={};topic='';limit=100;hero=0
 }
 function drawBar(){
- bar.innerHTML=`${btn('menu','menu','','icon mobile','导航')}<strong class="mobile">拾光</strong>
+ bar.innerHTML=`${btn('menu','menu','','icon mobile','导航')}${web?'<a href="#home" class="mobile webBack">首页</a>':'<strong class="mobile">拾光</strong>'}
  <label class="search">${icon('search')}<input id="q" type="search" placeholder="搜索照片、地点、备注或文字" value="${esc(filters.q)}" aria-label="搜索图库"><kbd>/</kbd></label>
  ${btn('switch',S.demo?'images':local?'hard-drive':'monitor',S.demo?'示例图库':local?'本地图库':persistent?'浏览器图库':'临时图库','mode ghost')}
  ${btn('import','plus','导入照片','primary')}`
@@ -36,7 +37,7 @@ function drawRail(){
  const items=visible()
  const counts={all:items.length,star:items.filter(m=>m.star).length,video:items.filter(m=>m.kind==='video').length}
  const link=k=>`<button data-nav="${k}" class="${page===k&&!topic?'active':''}">${icon(nav[k][0])}${nav[k][1]}${k in counts?`<small>${counts[k].toLocaleString()}</small>`:''}</button>`
- rail.innerHTML=`<a class="brand" href="#" data-nav="all"><img src="./mark.svg" alt=""><div><strong>拾光相册</strong><span>SHIGUANG</span></div></a>
+ rail.innerHTML=`<a class="brand" ${web?'href="#home" title="返回首页"':'href="#" data-nav="all"'}><img src="./mark.svg" alt=""><div><strong>拾光相册</strong><span>SHIGUANG</span></div></a>
  <div class="nav">${['all','daily','star','video'].map(link).join('')}</div>
  <div class="railTitle">探索</div><div class="nav">${['places','people','works'].map(link).join('')}</div>
  <div class="nav">${btn('studio','palette','创作工坊','ghost')}</div>
@@ -44,6 +45,7 @@ function drawRail(){
  <div class="nav">${(S.prefs.topics||[]).map((t,i)=>`<button data-topic="${i}" class="${topic===t.name?'active':''}">${icon('folder')}<span class="clip">${esc(t.name)}</span></button>`).join('')}
  ${btn('topics','folder-plus','管理专题','ghost')}</div>
  <div class="bottom">
+ ${web?`<div class="webLinks"><a href="#home">${icon('arrow-left')}首页</a><a href="#guide">${icon('book-open')}使用指南</a></div>`:''}
  <button class="usb" data-do="usb">${icon('smartphone')}<span>连接手机<small>USB 数据线导入</small></span>${icon('chevron-right')}</button>
  <div class="nav" style="margin-top:10px">${btn('settings','settings-2','图库管理','ghost')}</div></div>`
 }
@@ -258,7 +260,7 @@ function settings(){
  ${option('restore','upload','恢复整理记录','按内容指纹匹配已导入的文件')}
  ${local&&!S.demo?btn('verify','shield-check','核对原件完整性'):''}
  <p class="small muted">收起和私密只控制分类显示，不加密文件。备份整库请先关闭程序，再复制完整资料库目录。</p>
- <div class="line"><a class="small" href="${repository}" target="_blank" rel="noopener">GitHub 与使用手册</a><a class="small" href="${isOffline?'./credits.txt':'./demo/credits.txt'}" target="_blank">示例图来源</a>${local?btn('exit','power','退出程序','tiny'):''}</div>`)
+ <div class="line">${web?'<a class="small" href="#guide">使用指南</a><a class="small" href="#download">下载中心</a>':`<a class="small" href="${repository}" target="_blank" rel="noopener">GitHub 与使用手册</a>`}<a class="small" href="${isOffline?'./credits.txt':'./demo/credits.txt'}" target="_blank">示例图来源</a>${local?btn('exit','power','退出程序','tiny'):''}</div>`)
 }
 async function startJob(task,roots=[],consent=false){
  if(!local||S.demo&&!['usb','probe'].includes(task))return intelligence()
@@ -293,16 +295,20 @@ async function importFiles(list){
  if(busy||!list.length)return
  if(!local&&!persistent&&list.length>300&&!confirm('大批量导入可能超出浏览器可用内存。建议分批处理或使用桌面版。仍要继续吗？'))return
  busy=true;cancel=false;dialog.close()
+ const imported=new Set()
  let counts={added:0,duplicate:0,skipped:0,failed:0},i=0,last=''
  try{
    for(const f of list){
      if(cancel)break
      progress.innerHTML=`<span>正在导入 ${++i} / ${list.length} · ${esc(f.name)}</span>${btn('cancel','pause','停止')}`
-     try{counts[await ingest(f)]++}catch(e){counts.failed++;last=f.name+' · '+e.message;if(e.name==='QuotaExceededError')break}
+     try{counts[await ingest(f,imported)]++}catch(e){counts.failed++;last=f.name+' · '+e.message;if(e.name==='QuotaExceededError')break}
    }
    if(counts.added+counts.duplicate)await switchLibrary(false)
+   const fresh=web&&!S.demo?visible().filter(m=>imported.has(m.id)&&m.kind==='image'&&!m.noPreview):[]
    modal(cancel?'已停止导入':'导入结果',`<p>新增 ${counts.added} 项，重复 ${counts.duplicate} 项，跳过 ${counts.skipped} 项，失败 ${counts.failed} 项。</p>
-   <p class="error wrap">${esc(last)}</p><p class="small muted">${counts.skipped?'会跳过隐藏目录、空文件和不支持的格式。':''}${privacy()}</p>${btn('dismiss','check','查看图库','primary')}`)
+   <p class="error wrap">${esc(last)}</p><p class="small muted">${counts.skipped?'会跳过隐藏目录、空文件和不支持的格式。':''}${privacy()}</p><div class="line">${btn('dismiss','check','查看图库','primary')}${fresh.length&&fresh.length<=2048?btn('fresh','palette','用这 '+fresh.length+' 张做彩虹'):''}${web&&counts.failed+counts.skipped?'<a class="small" href="#guide/help">导入遇到问题？</a>':''}</div>`)
+   const make=$('[data-do=fresh]',dialog)
+   if(make)make.onclick=guard(()=>studio(fresh,openViewer,()=>act('chooseStudio')))
  }finally{busy=false;progress.replaceChildren()}
 }
 function filterDialog(){
@@ -481,6 +487,7 @@ for(const id of ['files','folder'])$('#'+id).onchange=guard(async e=>{
 })
 $('#shade').onclick=()=>document.body.classList.remove('showrail')
 document.addEventListener('keydown',guard(e=>{
+ if($('#shell').hidden)return
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return
  if(viewer.open&&['ArrowLeft','ArrowRight'].includes(e.key))return viewerAction(e.key==='ArrowLeft'?'prev':'next')
  if(viewer.open||dialog.open)return
@@ -489,12 +496,40 @@ document.addEventListener('keydown',guard(e=>{
  if(e.key==='Enter'&&e.target.matches('.tile'))e.target.click()
 }))
 document.addEventListener('dragover',e=>e.preventDefault())
-document.addEventListener('drop',guard(e=>{e.preventDefault();if(!viewer.open&&!dialog.open)return importFiles([...e.dataTransfer.files])}))
-try{
+document.addEventListener('drop',guard(e=>{e.preventDefault();if(!$('#shell').hidden&&!viewer.open&&!dialog.open)return importFiles([...e.dataTransfer.files])}))
+
+async function start(){
  await S.load(null)
  drawBar();render()
  if(local)poll(true).catch(console.warn)
- if(location.hash==='#usb')usb()
+}
+let starting
+export const isBusy=()=>busy
+export async function launch(action='resume',files){
+ await (starting??=start().catch(e=>{starting=null;throw e}))
+ if(busy)return
+ if(files)return importFiles(files)
+ if(action==='resume')return
+ if(action==='usb')return usb()
+ if(action==='settings')return settings()
+ if(action==='choose')return act('chooseStudio')
+ if(!S.demo||S.private)await switchLibrary(true)
+ else await navigate('all')
+ if(['rain','line','wall','aiPlan'].includes(action))return studio(visible(),openViewer,()=>act('chooseStudio'),action)
+ if(action in nav)return navigate(action)
+ if(action==='filter')return filterDialog()
+ if(action==='select')return act('select')
+ await navigate('works')
+ for(const el of $$('[data-work]',main))if(el.dataset.work===action)el.click()
+}
+export async function leave(){
+ document.body.classList.remove('showrail')
+ viewer.close();dialog.close()
+ if(S.private)await navigate('all')
+}
+if(!web)try{
+ $('#opening').hidden=true;$('#shell').hidden=false
+ await launch(location.hash==='#usb'?'usb':'resume')
 }catch(e){
  console.error(e);main.innerHTML=`<div class="empty"><h2>暂时无法打开图库</h2><p>${esc(e.message)}。请检查是否允许本地存储，或重新启动程序。</p></div>`
 }

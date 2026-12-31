@@ -2,9 +2,11 @@
 
 把手机照片复制到自己的电脑，按画面、日期、文字和人物找回它们，再把选片做成画册、短片或三维展览。
 
-**首次试用，先打开 [网页版](https://rhr-jz.github.io/shiguang-album/)，用 20 张示例照片点「创作工坊 → 七彩虹图」。** 可以直接下载你的第一幅色彩作品。无需登录、安装模型或提供私人照片。手机上点左上角菜单即可找到工坊。
+**只需分享 [拾光相册首页](https://rhr-jz.github.io/shiguang-album/)。** 点「用示例做彩虹」，等 20 张风景照完成取色，点「导出 PNG」即可保存第一幅作品。也可点「选择我的照片」。无需登录或安装模型，临时图库请在刷新或关闭前导出。
 
-[好友试用指南](TESTING.md) · [搜索和复制 48 条提示词](https://rhr-jz.github.io/shiguang-album/prompts.html) · [提示词全文](PROMPTS.md) · [连接自己的本地 AI](LOCAL_AI.md) · [测试记录](https://github.com/rhr-jz/shiguang-album/blob/main/VALIDATION.md) · [提交反馈](https://github.com/rhr-jz/shiguang-album/issues/new?template=testing.yml)
+网站提供[功能一览](https://rhr-jz.github.io/shiguang-album/#features)、[使用指南](https://rhr-jz.github.io/shiguang-album/#guide)、[设备推荐与下载](https://rhr-jz.github.io/shiguang-album/#download)和[可搜索的 48 条 AI 提示词](https://rhr-jz.github.io/shiguang-album/#prompts)。手机优先用网页。电脑按浏览器提供的系统和处理器信息推荐，信息不足时可手动选版。首页分享只包含网站地址。
+
+[好友测试步骤](TESTING.md) · [提示词全文](PROMPTS.md) · [连接自己的本地 AI](LOCAL_AI.md) · [测试记录](https://github.com/rhr-jz/shiguang-album/blob/main/VALIDATION.md) · [提交反馈](https://github.com/rhr-jz/shiguang-album/issues/new?template=testing.yml)
 
 [体验网页版](https://rhr-jz.github.io/shiguang-album/)　·　[下载 Windows x64 测试版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.3.0/Shiguang-Windows-x64.zip)　·　[版本记录](https://github.com/rhr-jz/shiguang-album/releases)
 
@@ -107,6 +109,8 @@ python -m venv .venv
 ```
 
 可使用 `python -m http.server 8000 --bind 127.0.0.1 --directory docs` 预览纯网页。另装 Playwright Python 包与 Edge 后，在新建的测试资料库或静态预览上运行 `python tests/web.py http://127.0.0.1:8000/`。测试会写入样本、切换私密状态并检查 ZIP，禁止对日常图库执行。
+
+运行 `python tests/portal.py http://127.0.0.1:8000/` 测试网站首页、导航、设备推荐、下载选择、提示词和导入后返回。修改 `PROMPTS.md` 后运行 `python scripts/prompt_page.py` 生成站内数据和兼容旧链接的页面。修改站点文案后可安装 fonttools 并执行 `python scripts/site_font.py` 更新网页字体子集，动态文字仍可用随附完整字体。
 
 核心模块为 `app/phone.ps1` 与 `phone.py` 的设备桥、`library.py` 的原件库、`intelligence.py` 的本机推理和 `server.py` 的回环服务。前端通过 `docs/store.js` 切换 IndexedDB 与本机服务。生产网站只发布 `docs/`，不把整个项目或任何用户数据目录用作网站根目录。
 

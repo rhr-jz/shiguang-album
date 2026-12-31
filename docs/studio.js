@@ -1,4 +1,4 @@
-import {store as S,local,api,repository} from './store.js'
+import {store as S,local,api,repository,offline} from './store.js'
 import {$,$$,btn,icon,esc,modal,dialog,guard,say,saveBlob,download,photo,hydrate} from './ui.js'
 
 const hues=['红','橙','黄','绿','青','蓝','紫']
@@ -6,7 +6,7 @@ const inks=['#cb5146','#ed924c','#e8bd4d','#62a565','#42a9ae','#4778b6','#8569ac
 const eligible=m=>m.kind==='image'&&!m.noPreview&&!m.hidden&&!m.private
 const batchId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,'0')).join('')
 const id=i=>'P'+String(i+1).padStart(2,'0')
-const link=(name,title)=>`<a class="small" target="_blank" rel="noopener" href="${repository}/blob/main/${name}.md">${title} ↗</a>`
+const link=(name,title)=>`<a class="small" target="_blank" rel="noopener" href="${local||offline?repository+'/blob/main/'+name+'.md':name==='PROMPTS'?'./#prompts':'./#guide/ai'}">${title} ↗</a>`
 const jsonFile=(obj,name)=>download(JSON.stringify(obj,null,2),name+'.json','application/json')
 const goals={spectrum:'从暖到冷',contrast:'对比与呼应',diary:'时间回顾'}
 const ports={ollama:11434,lmstudio:1234}
@@ -74,7 +74,7 @@ function parsePlan(raw,pack){
  return raw
 }
 
-export function studio(items,open,choose){
+export function studio(items,open,choose,initial='rain'){
  const list=items.filter(eligible).sort((a,b)=>a.taken.localeCompare(b.taken)||a.id.localeCompare(b.id))
  if(!list.length||list.length>2048){
    modal('创作工坊',`<p>请在普通图库中选择 1 至 2,048 张可预览照片。本地 AI 排片每批最多 24 张。视频、RAW、收起和私密内容不会参与。</p>${btn('pick','images','去选照片','primary')}`)
@@ -124,20 +124,25 @@ export function studio(items,open,choose){
    hint.textContent={rain:'采样彩色像素，灰色细线代表缺色。',line:'一照一列，移动指针或滑块查看来源。导出保留实际列数。',wall:'按时间从左至右排列，居中裁切。导出前请检查画面隐私。'}[key]
    status.textContent=key==='rain'?summary:current.width+' × '+current.height+' px'
  }
- buttons.forEach(b=>{b.disabled=b.dataset.do!=='rain';b.onclick=guard(()=>show(b.dataset.do))})
+ buttons.forEach(b=>{b.disabled=true;b.onclick=guard(()=>show(b.dataset.do))})
  save.disabled=true
  act('pngStudio',()=>{
    const name=labels[mode]
    current.toBlob(b=>b?saveBlob(b,name+'.png'):say('导出失败，请减少选片数量'))
  })
- show('rain')
+ buttons.find(b=>b.dataset.do===initial).classList.add('on')
  async function build(){
-   await document.fonts.ready
+   const fonts=document.fonts.ready
+   // Fetch public examples in parallel. Decode in order and keep private imports sequential.
+   const examples=S.demo&&!local&&!offline?await Promise.all(list.map(async m=>{
+     const image=new Image();image.src=await S.url(m,'thumb');return image
+   })):null
    for(const [i,m] of list.entries()){
      if(!alive())return
-     if(i%10===0)status.textContent='正在取色 '+(i+1)+' / '+list.length
-     const img=new Image()
-     img.src=await S.url(m,'thumb');await img.decode()
+     if(list.length<=24||i%10===0)status.textContent='正在取色 '+(i+1)+' / '+list.length
+     const img=examples?.[i]||new Image()
+     if(!examples)img.src=await S.url(m,'thumb')
+     await img.decode()
      if(!alive())return
      const color=sample(img,colors,bins)
      const shape=img.width===img.height?'square':img.width>img.height?'horizontal':'vertical'
@@ -146,9 +151,11 @@ export function studio(items,open,choose){
      tile(mosaic,img,i,list.length)
      img.removeAttribute('src')
    }
+   await fonts
+   if(!alive())return
    summary=rainbow(arc,bins,list.length)
    if(canPlan)curate(director,list,samples,alive)
-   ready=true;buttons.forEach(b=>b.disabled=false);save.disabled=false;show('rain')
+   ready=true;buttons.forEach(b=>b.disabled=false);save.disabled=false;show(initial)
  }
  build().catch(()=>{if(alive())status.textContent='有照片预览读取失败，请缩小范围并检查能否打开原图。'})
  dialog.addEventListener('close',()=>{

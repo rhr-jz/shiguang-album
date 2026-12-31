@@ -125,7 +125,7 @@ async function analyse(file,item){
  }catch{item.noPreview=true;return null}
  finally{el?.removeAttribute('src');URL.revokeObjectURL(url)}
 }
-export async function ingest(file){
+export async function ingest(file,imported){
  const source=file.webkitRelativePath||file.name
  if(isPrivate.test(source)||!valid.test(source)||!file.size)return 'skipped'
  if(local){
@@ -137,7 +137,7 @@ export async function ingest(file){
  if(!globalThis.crypto?.subtle)throw Error('请使用支持安全摘要的现代浏览器，或改用桌面版。')
  const bytes=await file.arrayBuffer()
  const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(n=>n.toString(16).padStart(2,'0')).join('')
- if(await read('items',id))return 'duplicate'
+ if(await read('items',id)){imported?.add(id);return 'duplicate'}
  const kind=/\.(mp4|mov|m4v|mkv|avi|3gpp?|webm|mpe?g|mts)$/i.test(source)?'video':/\.(dng|arw|nef|cr[23]|raf|rw2|orf|pef|srw)$/i.test(source)?'raw':'image'
  const item={id,kind,name:file.name,size:file.size,source,taken:dateString(new Date(file.lastModified)),timeSource:'文件时间'}
  const thumb=await analyse(file,item)
@@ -146,6 +146,7 @@ export async function ingest(file){
  await tx(['items','files','thumbs'],get=>{
    get('items').add(item,id);get('files').put(payload,id);if(small)get('thumbs').put(small,id)
  },'readwrite')
+ imported?.add(id)
  return 'added'
 }
 

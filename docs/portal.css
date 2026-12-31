@@ -1,0 +1,400 @@
+/* Subset of LXGW WenKai GB Screen 1.530 for the public guide. See font/OFL.txt. */
+@font-face{font-family:"LXGW WenKai GB Screen";font-style:normal;font-weight:400;font-display:swap;src:url("./font/portal.woff") format("woff")}
+.siteActive{--rail:0px;background:#fcfcf8}
+.siteActive #toast{bottom:34px}
+.webLinks{display:flex;gap:19px;align-items:center;font-size:16px;padding:0 3px 15px}
+.webLinks a,.webBack{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.webLinks a:hover,.webBack:hover{text-decoration:underline}
+.webLinks svg{width:17px}
+header .webBack{font-size:17px}
+@media(min-width:931px){header .webBack{display:none}}
+@media(max-width:370px){header .webBack{display:inline-flex!important;font-size:15px}}
+#portal{--pine:#1d5f50;--dim:#546e64;--edge:#dce5dc;--interior:clamp(22px,5.8vw,104px);--warm:#fcfcf8;color:#183d35;min-height:100dvh;display:flex;flex-direction:column}
+#portal .wrap{width:min(1240px,100% - 2 * var(--interior));margin-inline:auto;overflow-wrap:break-word}
+#portal main{flex:1;outline:none}
+#portal a{text-decoration:none;color:var(--pine)}
+#portal small{font-size:16px;line-height:1.5;color:var(--dim)}
+#portal button{white-space:normal}
+#portal h1,#portal h2,#portal h3{letter-spacing:.025em;line-height:1.36;text-wrap:pretty}
+#portal h2{font-size:clamp(25px,2vw,31px)}
+#portal h3{font-size:clamp(20px,1.5vw,23px)}
+#portal p{line-height:1.62;color:#425f55;margin:0 0 1em}
+#portal p:last-child{margin-bottom:0}
+#portal svg{stroke-width:1.7}
+#portal .textLink,#portal .shareSite{display:inline-flex;gap:7px;align-items:center;justify-content:center;padding:5px 0;background:transparent;border:0;font-size:17px;color:var(--pine);line-height:1.5}
+#portal .textLink svg{width:17px;height:17px}
+#portal .textLink:hover,#portal .shareSite:hover,#portal .footLine a:not(.brand):hover{text-decoration:underline}
+#portal .filled,#portal .outline{display:inline-flex;align-items:center;justify-content:center;gap:9px;line-height:1.5;padding:12px 21px;border-radius:12px;background:var(--pine);color:white;border:1px solid var(--pine);font-size:18px;transition:background .18s,box-shadow .18s,color .18s,border-color .18s}
+#portal .filled:hover{background:#12483d;box-shadow:0 4px 14px #133d301a}
+#portal .outline{background:#ffffffb8;color:var(--pine);border-color:#bccfc4}
+#portal .outline:hover{background:#edf5ed;border-color:#72a291}
+#portal .siteHead{background:#fcfcf8f5;backdrop-filter:blur(14px);position:sticky;top:0;z-index:3;border-bottom:1px solid #203e3217}
+#portal .topLine,#portal nav,#portal .siteTools,#portal .siteActions,#portal .footLine,#portal .footLine>div{display:flex;align-items:center}
+#portal .brand{padding:0;gap:11px;color:#183e35}
+#portal .brand strong{font-size:24px}
+#portal .brand span{color:#416458;font-size:10px;letter-spacing:.33em}
+#portal .brand img{width:43px;height:auto}
+#portal .topLine{min-height:80px;justify-content:space-between;gap:18px}
+#portal .topLine nav{gap:clamp(19px,2.7vw,44px);align-self:stretch}
+#portal .topLine nav a{color:#41574e;font-size:18px;position:relative;display:flex;align-items:center;height:100%;white-space:nowrap}
+#portal .topLine nav a[aria-current],#portal .topLine nav a:hover{color:var(--pine);-webkit-text-stroke-width:.024em}
+#portal .topLine nav a[aria-current]:after{content:"";position:absolute;bottom:0;height:3px;background:#287460;left:0;right:0;border-radius:5px 5px 0 0}
+#portal .siteTools{gap:clamp(16px,2vw,32px)}
+#portal .topLine .filled{font-size:17px;padding:9px 18px;border-radius:10px;gap:8px}
+#portal .siteActions{flex-wrap:wrap;gap:10px 24px}
+#portal .siteFoot{border-top:1px solid var(--edge);margin-top:72px;background:#f4f6ef}
+#portal .footLine{justify-content:space-between;gap:22px 32px;flex-wrap:wrap;padding-block:35px}
+#portal .footLine a,#portal .footLine button{font-size:16px}
+#portal .footLine>div{gap:12px 28px;flex-wrap:wrap}
+#portal .footLine .brand img{width:36px}
+#portal .footLine .brand strong{font-size:20px}
+#portal .footLine .brand span{font-size:9px}
+#portal .welcome{overflow:hidden;position:relative;background:radial-gradient(ellipse at 82% 45%,#d4e5db99 0%,transparent 55%),linear-gradient(120deg,#faf8ef 2%,#f8f8ef 38%,#edf1e6 99%)}
+#portal .welcome:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:url("./contours.svg");background-position:right center;background-size:auto 110%;background-repeat:no-repeat;opacity:.45}
+#portal .welcomeGrid{position:relative;display:grid;grid-template-columns:49% 51%;align-items:center;min-height:clamp(440px,35.5vw,545px);padding-block:35px}
+#portal .intro{z-index:1}
+#portal .overline{display:flex;align-items:center;gap:10px;letter-spacing:.14em;color:#427565;font-size:16px;margin-bottom:15px}
+#portal .intro .overline svg{width:22px;height:22px;stroke:#bf7824;fill:#f4bb5566}
+#portal .intro h1{font-size:clamp(44px,4.27vw,65px);line-height:1.28;letter-spacing:.015em;color:#193e35;-webkit-text-stroke:.033em;white-space:nowrap}
+#portal .intro h1 em{position:relative;font-style:normal;color:var(--pine)}
+#portal .intro h1 svg{width:105%;height:.24em;position:absolute;left:-3%;bottom:-.095em}
+#portal .intro p{font-size:clamp(19px,1.55vw,23px);line-height:1.72;margin:20px 0 29px;color:#415b50}
+#portal .welcomeButtons{display:flex;gap:14px;flex-wrap:wrap}
+#portal .welcomeButtons button{font-size:clamp(18px,1.35vw,21px);padding:13px 23px}
+#portal .localNote{display:flex;align-items:center;gap:7px;margin-top:18px}
+#portal .localNote svg{width:17px;height:17px}
+#portal .tempNote{display:block;font-size:15px;color:#566e63;margin-top:3px}
+#portal .postcards{position:relative;width:100%;aspect-ratio:1.45;isolation:isolate}
+#portal .postcards figure{position:absolute;background:#fffefa;margin:0;box-shadow:0 14px 32px #2b49352e,0 2px 5px #1c382718;padding:2%;border-radius:3px;transition:transform .45s}
+#portal .postcards img{display:block;width:100%;object-fit:cover}
+#portal .lakePrint{width:77%;top:6%;left:5%;transform:rotate(-5deg)}
+#portal .lakePrint img{aspect-ratio:1.57}
+#portal .lakePrint:before{content:"";position:absolute;top:-4%;left:35%;width:31%;height:10%;background:repeating-linear-gradient(93deg,#f4eed333 0 1px,transparent 1px 4px),#e5ce99cc;transform:rotate(1deg);clip-path:polygon(0 0,100% 0,98% 20%,100% 60%,98% 78%,100% 100%,0 100%,2% 75%,0 42%,1% 22%)}
+#portal .postcards figcaption{font-size:clamp(14px,1.4vw,21px);line-height:1.3;color:#36564d;letter-spacing:.12em;padding:3.25% 2% .65%;display:flex;gap:12px;align-items:center}
+#portal .postcards figcaption span{letter-spacing:.06em;font-size:.72em;color:#687d72}
+#portal .postcards .beachPrint{width:40.5%;right:2%;bottom:5%;transform:rotate(9deg);padding:1.5%}
+#portal .beachPrint img{aspect-ratio:1.35}
+#portal .beachPrint figcaption{justify-content:center;padding:5% 0 2%;font-size:clamp(14px,1.1vw,17px)}
+#portal .postcards .flight,#portal .postcards .sunMark{position:absolute;height:auto}
+#portal .flight{width:20%;left:-11%;bottom:-2%;color:#42705b;transform:rotate(10deg)}
+#portal .sunMark{width:10%;right:7%;top:2%;transform:rotate(72deg)}
+#portal .deviceBar{border-block:1px solid #dce7dc;background:#f0f5ee}
+#portal .deviceBar .wrap,#portal .deviceBar .wrap>div{display:flex;align-items:center;gap:13px}
+#portal .deviceBar .wrap{min-height:66px;font-size:17px;gap:22px}
+#portal .deviceBar .wrap>div{margin-right:auto}
+#portal .deviceBar svg{color:var(--pine)}
+#portal .deviceBar span{color:#4b675c}
+#portal .deviceBar i{height:18px;width:1px;background:#bdcfc1}
+#portal .deviceBar a:last-child{flex-direction:row-reverse}
+#portal .homeWorks{margin-top:45px}
+#portal .sectionLine,#portal .sectionLine>div{display:flex;align-items:baseline;gap:16px}
+#portal .sectionLine{justify-content:space-between;margin-bottom:20px}
+#portal .sectionLine span{font-size:17px;color:var(--dim)}
+#portal .workShelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:21px}
+#portal .preview{display:block;overflow:hidden;text-align:left;border-radius:17px;padding:0;background:#fff;border:1px solid #dde5dc;color:inherit;box-shadow:0 3px 10px #314b3606;transition:transform .22s,box-shadow .22s}
+#portal .preview:hover{box-shadow:0 10px 23px #1f413514;transform:translateY(-4px);background:white}
+#portal .previewArt{width:100%;aspect-ratio:1.78;position:relative;display:flex;overflow:hidden;align-items:center;justify-content:center;background:#ecece3}
+#portal .previewArt img{object-fit:cover;height:100%;width:100%}
+#portal .rainArt{background:#faf7ed}
+#portal .rainArt img{object-position:50% 34%}
+#portal .seasonsArt{gap:2px}
+#portal .seasonsArt img{width:25%;flex:none}
+#portal .compareArt img{position:absolute;inset:0}
+#portal .compareArt img:nth-child(2){clip-path:inset(0 0 0 50%)}
+#portal .compareArt:after{content:"";position:absolute;width:2px;background:#fff;height:100%}
+#portal .previewArt span{position:absolute;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:#214e43;background:#fffc;z-index:1}
+#portal .compareArt span svg{width:15px}
+#portal .filmArt span{width:46px;height:46px;background:#16322665;border:1px solid #fffc;color:white;backdrop-filter:blur(4px)}
+#portal .filmArt span svg{fill:white;margin-left:3px}
+#portal .workLabel{display:flex;gap:5px;justify-content:space-between;align-items:center;padding:16px 18px 18px}
+#portal .workLabel small{display:block;margin-top:4px}
+#portal .workLabel>svg{color:#3d7464}
+#portal .shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:46px;border-block:1px solid var(--edge);padding:29px 0}
+#portal .shortcuts a{display:flex;gap:16px;align-items:center}
+#portal .shortcuts a>svg:first-child{width:49px;height:49px;background:#e6f0e6;border-radius:16px;padding:12px}
+#portal .shortcuts a>svg:last-child{margin-left:auto;width:17px}
+#portal .shortcuts a:hover h3{text-decoration:underline}
+#portal .shortcuts a+ a{border-left:1px solid var(--edge);padding-left:24px}
+#portal .shortcuts small{display:block;margin-top:5px}
+
+
+/* Guides, feature index, downloads and creative prompts */
+#portal .inside{padding-top:clamp(34px,4vw,62px)}
+#portal .pageTitle{max-width:905px;margin-bottom:31px}
+#portal .pageTitle h1{font-size:clamp(34px,3.15vw,48px);margin-bottom:12px}
+#portal .pageTitle .overline{margin-bottom:11px}
+#portal .chips{display:flex;flex-wrap:wrap;gap:8px}
+#portal .chips button{border:1px solid var(--edge);font-size:17px;padding:8px 17px;color:var(--dim);border-radius:30px}
+#portal .chips button[aria-pressed=true]{background:var(--pine);color:white;border-color:var(--pine)}
+#portal .suite{margin-top:43px}
+#portal .featureGrid,#portal .recipeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#portal .featureGrid article,#portal .recipeGrid article{padding:25px;border:1px solid var(--edge);background:white;border-radius:16px;display:flex;flex-direction:column;align-items:flex-start;scroll-margin:120px}
+#portal .featureGrid h3{display:flex;align-items:center;gap:12px}
+#portal .featureGrid h3 svg{width:38px;height:38px;border-radius:11px;background:#e8f1e9;padding:8px;color:var(--pine)}
+#portal .featureGrid p{margin:16px 0 20px;font-size:18px}
+#portal .featureGrid .textLink{margin-top:auto;flex-direction:row-reverse}
+#portal .guideView{display:grid;grid-template-columns:250px minmax(0,790px);gap:clamp(40px,6vw,105px)}
+#portal .guideRail{position:sticky;top:110px;align-self:start}
+#portal .guideRail nav{margin-top:18px;align-items:stretch;flex-direction:column;gap:4px}
+#portal .guideRail nav a{display:flex;gap:12px;align-items:center;padding:9px 14px;border-radius:10px;color:#405a50;font-size:18px}
+#portal .guideRail nav a:hover{background:#f1f4ec}
+#portal .guideRail nav a[aria-current]{background:#deece1;color:#175644;-webkit-text-stroke-width:.023em}
+#portal .guideRail select{display:none}
+#portal .guideBody .pageTitle{margin-bottom:22px}
+#portal .guideBody .siteActions .filled{padding:10px 18px}
+#portal .guideList{list-style:none;margin:0;padding:0;margin-top:28px;border-top:1px solid var(--edge)}
+#portal .guideList li{display:flex;gap:20px;padding:24px 0;border-bottom:1px solid var(--edge);align-items:baseline}
+#portal .guideList li>span{display:inline-grid;place-items:center;color:var(--pine);background:#e2efe3;width:36px;height:36px;flex:none;border-radius:50%;font-size:18px;line-height:1}
+#portal .guideList h3{margin-bottom:7px}
+#portal .guideList b{overflow-wrap:anywhere}
+#portal .guideEnd{display:flex;justify-content:space-between;gap:15px;align-items:center;margin-top:24px}
+#portal .guideEnd a:first-child{flex-direction:row-reverse}
+#portal .guideEnd a:first-child svg{transform:rotate(180deg)}
+#portal details{color:var(--pine);font-size:17px}
+#portal summary{cursor:pointer;line-height:1.5;min-height:30px;padding-block:4px}
+#portal details p{margin:12px 0;font-size:18px}
+#portal pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f3ed;padding:16px;border-radius:8px;line-height:1.55}
+#portal .guideBody details,#portal .manualBuild details{margin-top:16px}
+#portal .inApp{padding:12px 20px;background:#fbf2d9;color:#735027;font-size:16px;text-align:center}
+#portal .inApp .textLink{margin-left:16px}
+#portal .downloadPane{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px;align-items:start}
+#portal .chosen{background:linear-gradient(120deg,#e5f0e7,#edf1e2);border:1px solid #dce5d6;padding:clamp(23px,3vw,42px);border-radius:20px;scroll-margin-top:140px}
+#portal .chosen h2{font-size:clamp(30px,2.5vw,38px);margin-bottom:4px}
+#portal .chosen strong{font-size:18px;color:#3d6456}
+#portal .chosen p{margin:19px 0 23px}
+#portal .chosen .overline{font-size:15px;letter-spacing:.03em}
+#portal .chosen .filled{font-size:17px;padding:12px 17px}
+#portal .manualBuild h2{margin-bottom:16px;font-size:23px}
+#portal .buildList{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#portal .buildList button{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:12px 13px;text-align:left;border-radius:12px;color:#2b574a;font-size:18px}
+#portal .buildList small{font-size:14px;display:block}
+#portal .buildList svg:last-child{width:18px;margin-left:auto;color:#81998e}
+#portal .buildList button[aria-pressed=true]{border-color:#377757;background:#edf5ed}
+#portal .buildList button[aria-pressed=true] svg:last-child{color:var(--pine)}
+#portal .installCopy{margin-top:44px;max-width:900px}
+#portal .installCopy .guideList{margin-top:15px}
+#portal .installCopy .guideList li{padding-block:18px}
+#portal .installCopy>p{margin:17px 0}
+#portal .finePrint{font-size:17px}
+#portal .recipeIntro{background:#ebf2e9;border-radius:16px;padding:18px 25px}
+#portal .recipeIntro>div{display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px}
+#portal .recipeIntro>div>svg{margin-right:-10px;color:var(--pine)}
+#portal .recipeIntro details{margin-top:6px}
+#portal .recipeTools{display:flex;gap:22px;align-items:center;margin:29px 0 22px;flex-wrap:wrap}
+#portal .recipeTools label{border:1px solid #ccd9cd;background:white;display:flex;align-items:center;padding:0 14px;gap:10px;border-radius:12px;min-width:180px;flex:1;max-width:480px;color:var(--dim)}
+#portal .recipeTools label:focus-within{box-shadow:0 0 0 2px #8cb29f}
+#portal .recipeTools input{padding:11px 0;border:none;background:none;outline:none;flex:1;font-size:18px;color:var(--ink)}
+#portal .recipeTools output{margin-left:auto;color:var(--dim);font-size:17px}
+#portal .recipeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:21px}
+#portal .recipeGrid article{padding:26px 29px}
+#portal .recipeGrid h2{margin:14px 0 10px;font-size:25px}
+#portal .recipeGrid p{white-space:pre-line}
+#portal .recipeType{display:flex;align-items:center;gap:11px;font-size:16px;color:var(--dim);width:100%}
+#portal .recipeType span{color:#206851;font-size:19px;letter-spacing:.06em}
+#portal .recipeType small{background:#f0f4ec;border-radius:6px;font-size:15px;padding:2px 10px;margin-left:auto}
+#portal .recipeFoot{margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:17px}
+#portal .recipeFoot .outline{padding:8px 15px;font-size:17px}
+#portal .recipeFoot .outline svg{width:17px}
+#portal .noResult{padding:24px 0}
+#portal #manualCopy textarea{width:100%;margin-bottom:14px}
+#portal[aria-busy=true]{cursor:progress}
+#portal[aria-busy=true] .siteHead:after{content:"正在打开相册…";position:absolute;top:100%;left:50%;transform:translateX(-50%);padding:7px 15px;border-radius:0 0 12px 12px;background:#185849;color:#fff;font-size:16px}
+
+@media(min-width:1650px){
+ #portal .welcomeGrid{padding-block:49px}
+ #portal .welcome:before{background-size:65% 125%}
+}
+@media(max-width:1199px){
+ #portal{--interior:4.25vw}
+ #portal .welcomeButtons button{padding-inline:17px}
+ #portal .workShelf{gap:14px}
+ #portal .workLabel{padding:14px}
+ #portal .workLabel small{font-size:15px}
+ #portal .workLabel>svg{display:none}
+ #portal .shortcuts{gap:16px}
+ #portal .shortcuts a{gap:11px}
+ #portal .shortcuts a+a{padding-left:16px}
+ #portal .downloadPane{gap:24px}
+ #portal .buildList button{gap:8px}
+ #portal .buildList button>svg:first-child{display:none}
+ #portal .recipeTools{gap:12px}
+}
+@media(max-width:1000px){
+ #portal .topLine{gap:10px;min-height:72px}
+ #portal .topLine .brand strong{font-size:21px}
+ #portal .topLine .brand img{width:37px}
+ #portal .topLine nav{gap:18px}
+ #portal .topLine nav a{font-size:17px}
+ #portal .shareSite span{display:none}
+ #portal .shareSite{width:36px;min-height:43px}
+ #portal .topLine .filled{padding:8px 13px;font-size:16px}
+ #portal .siteTools{gap:9px}
+ #portal .intro h1{font-size:4.65vw}
+ #portal .welcomeGrid{min-height:410px}
+ #portal .intro p{font-size:18px}
+ #portal .welcomeButtons{gap:9px}
+ #portal .welcomeButtons button{padding:12px 14px;font-size:17px;gap:7px}
+ #portal .intro .overline{font-size:15px}
+ #portal .deviceBar .wrap{gap:16px}
+ #portal .deviceBar .wrap,#portal .deviceBar .textLink{font-size:16px}
+ #portal .workShelf{grid-template-columns:1fr 1fr;gap:20px}
+ #portal .workLabel>svg{display:block}
+ #portal .workLabel{padding:16px 18px}
+ #portal .workLabel small{font-size:16px}
+ #portal .shortcuts a>svg:last-child{display:none}
+ #portal .shortcuts a>svg:first-child{width:38px;height:38px;padding:8px;border-radius:10px}
+ #portal .shortcuts small{font-size:15px}
+ #portal .featureGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #portal .guideView{grid-template-columns:205px minmax(0,1fr);gap:32px}
+ #portal .guideRail nav a{padding-inline:9px}
+ #portal .chosen{padding:25px}
+ #portal .buildList button{padding:10px;font-size:16px;gap:4px}
+ #portal .buildList small{font-size:13px}
+ #portal .buildList svg:last-child{width:16px}
+ #portal .recipeGrid article{padding:22px}
+}
+@media(max-width:835px){
+ #portal .topLine{flex-wrap:wrap;gap:5px;padding-top:10px}
+ #portal .topLine nav{width:100%;order:2;height:45px;justify-content:space-between;gap:7px}
+ #portal .topLine nav a{height:100%;font-size:17px}
+ #portal .intro h1{font-size:4.9vw}
+ #portal .intro p{font-size:17px}
+ #portal .welcomeButtons button{padding:11px 10px;gap:6px;font-size:16px}
+ #portal .welcomeButtons svg{width:17px}
+ #portal .deviceBar .wrap>div{gap:8px}
+ #portal .deviceBar span{display:none}
+ #portal .recipeTools label{max-width:none;flex:1 1 100%}
+ #portal .downloadPane{grid-template-columns:1fr}
+ #portal .buildList button{padding:13px 16px;gap:11px;font-size:18px}
+ #portal .buildList small{font-size:15px}
+ #portal .buildList button>svg:first-child{display:block}
+ #portal .installCopy{margin-top:36px}
+ #portal .guideView{grid-template-columns:1fr;gap:25px}
+ #portal .guideRail{position:static;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--edge);padding-bottom:17px;gap:8px}
+ #portal .guideRail nav{display:none}
+ #portal .guideRail select{display:block;max-width:68%}
+ #portal .guideRail h2{font-size:21px}
+ #portal .inside{padding-top:25px}
+ #portal .shortcuts a{flex-direction:column;align-items:flex-start}
+}
+@media(max-width:720px){
+ #portal{--interior:clamp(16px,5.1vw,30px)}
+ #portal .wrap{max-width:570px}
+ #portal .welcomeGrid{grid-template-columns:1fr;gap:19px;padding:33px 0 18px}
+ #portal .welcome:before{background-size:auto 75%;background-position:right bottom;mask-image:linear-gradient(transparent 25%,black 73%)}
+ #portal .intro{text-align:center}
+ #portal .intro .overline{justify-content:center;margin-bottom:12px;font-size:14px}
+ #portal .intro .overline svg{width:18px;height:18px}
+ #portal .intro h1{font-size:min(9.9vw,51px);letter-spacing:0}
+ #portal .intro p{font-size:clamp(17px,4.6vw,20px);margin:14px 0 19px;line-height:1.62}
+ #portal .welcomeButtons{justify-content:center;gap:10px}
+ #portal .welcomeButtons button{font-size:clamp(16px,4.3vw,18px);padding:12px clamp(9px,3.55vw,18px);border-radius:10px}
+ #portal .localNote{margin-top:14px;justify-content:center;font-size:15px}
+ #portal .tempNote{font-size:14px;margin-top:2px}
+ #portal .postcards{width:min(93%,405px);margin:auto;aspect-ratio:1.52}
+ #portal .postcards figcaption{font-size:14px}
+ #portal .beachPrint figcaption{font-size:13px}
+ #portal .postcards .flight{bottom:-3%;left:-8%;width:14%}
+ #portal .postcards .beachPrint{bottom:1%}
+ #portal .deviceBar .wrap{gap:13px;min-height:58px}
+ #portal .deviceBar .wrap,#portal .deviceBar .textLink{font-size:15px;line-height:1.42}
+ #portal .deviceBar .wrap>div,#portal .deviceBar .textLink{gap:6px}
+ #portal .deviceBar .wrap>div>svg{width:18px}
+ #portal .homeWorks{margin-top:32px}
+ #portal .sectionLine{margin-bottom:16px;gap:8px}
+ #portal .sectionLine>div{flex-direction:column;gap:5px}
+ #portal .sectionLine h2{font-size:24px}
+ #portal .sectionLine span,#portal .sectionLine a{font-size:15px}
+ #portal .workShelf{gap:14px}
+ #portal .workLabel{padding:12px}
+ #portal .previewArt{aspect-ratio:1.47}
+ #portal .workLabel>svg{display:none}
+ #portal .workLabel small{font-size:14px}
+ #portal .preview{border-radius:13px}
+ #portal .previewArt span{width:30px;height:30px}
+ #portal .filmArt span svg{width:15px}
+ #portal .shortcuts{grid-template-columns:1fr;gap:0;margin-top:30px;padding:0;border-bottom:none}
+ #portal .shortcuts a,#portal .shortcuts a+a{flex-direction:row;align-items:center;padding:17px 0;border-left:0;border-bottom:1px solid var(--edge);gap:15px}
+ #portal .shortcuts a>svg:last-child{display:block}
+ #portal .shortcuts a>svg:first-child{width:45px;height:45px;padding:11px}
+ #portal .shortcuts small{margin-top:1px}
+ #portal .siteFoot{margin-top:40px}
+ #portal .footLine{padding-block:24px;gap:20px 6px}
+ #portal .footLine>div{order:3;gap:8px 16px}
+ #portal .footLine a,#portal .footLine button{font-size:15px}
+ #portal .pageTitle .overline{margin-bottom:9px;font-size:14px}
+ #portal .pageTitle h1{font-size:clamp(27px,7.1vw,34px);margin-bottom:12px}
+ #portal .pageTitle{margin-bottom:20px}
+ #portal p{line-height:1.55}
+ #portal .chips{gap:7px}
+ #portal .chips button{padding:7px 13px;font-size:16px}
+ #portal .featureGrid,#portal .recipeGrid{grid-template-columns:1fr;gap:14px}
+ #portal .suite{margin-top:28px}
+ #portal .featureGrid article,#portal .recipeGrid article{padding:19px}
+ #portal .featureGrid p{margin:12px 0 10px}
+ #portal .recipeGrid h2{font-size:22px}
+ #portal .recipeType{font-size:15px;gap:6px}
+ #portal .recipeType small{padding:2px 6px;font-size:14px}
+ #portal .recipeFoot{gap:14px}
+ #portal .recipeIntro{padding:15px 17px}
+ #portal .recipeIntro>div{gap:4px 13px}
+ #portal .recipeIntro>div>svg{margin-right:-6px}
+ #portal .recipeTools{margin:20px 0 16px;gap:12px 5px}
+ #portal .recipeTools input{font-size:17px}
+ #portal .recipeTools .chips{gap:4px}
+ #portal .recipeTools .chips button{font-size:15px;padding:7px 10px}
+ #portal .recipeTools output{font-size:15px}
+ #portal .guideList li{gap:13px;padding-block:20px}
+ #portal .guideList li>span{width:29px;height:29px;font-size:16px}
+ #portal .guideEnd a{font-size:15px}
+ #portal .downloadPane{gap:25px}
+ #portal .chosen{padding:20px}
+ #portal .chosen .filled{padding:12px 14px}
+ #portal .buildList button>svg:first-child{display:none}
+ #portal .buildList button{font-size:17px;gap:4px;padding:11px 9px}
+ #portal .buildList small{font-size:13px}
+}
+@media(max-width:465px){
+ #portal .brand img,#portal .topLine .brand img{width:34px}
+ #portal .brand{gap:8px}
+ #portal .brand span{font-size:8px}
+ #portal .topLine .brand strong{font-size:20px}
+ #portal .topLine .filled{padding:8px 11px;gap:6px}
+ #portal .topLine .filled svg{width:17px}
+ #portal .topLine nav a{font-size:clamp(14px,4.05vw,16px)}
+ #portal .deviceBar .wrap{gap:9px}
+ #portal .deviceBar .textLink{gap:4px}
+ #portal .deviceBar .textLink:last-child svg{display:none}
+ #portal .workLabel h3{font-size:19px}
+ #portal .workShelf{gap:10px}
+ #portal .workLabel small{font-size:13px;text-wrap:pretty}
+ #portal .workLabel{padding:12px 10px}
+ #portal .suite .sectionLine{flex-direction:column;gap:3px}
+ #portal .buildList button{font-size:16px}
+ #portal .buildList small{font-size:13px}
+ #portal .siteActions{gap:10px 16px}
+}
+@media(max-width:370px){
+ #portal .topLine nav a{font-size:14px}
+ #portal .topLine nav{gap:3px}
+ #portal .topLine .filled svg,#portal .deviceBar .textLink svg{display:none}
+ #portal .welcomeButtons{gap:7px}
+ #portal .welcomeButtons button{padding:12px 8px;font-size:15px;gap:5px}
+ #portal .intro p{font-size:16px}
+ #portal .deviceBar .wrap{gap:8px;font-size:14px}
+ #portal .deviceBar .textLink{font-size:14px}
+ #portal .deviceBar i{display:none}
+ #portal .deviceBar .wrap>div{gap:4px}
+ #portal .deviceBar .wrap>div svg{width:16px}
+ #portal .recipeTools .chips button{padding-inline:8px}
+ #portal .buildList button{padding-inline:8px}
+ #portal .buildList svg:last-child{display:none}
+ #portal .guideRail h2{font-size:18px}
+ #portal .guideRail select{font-size:16px;max-width:70%}
+ #portal .recipeFoot .outline{font-size:16px;padding:8px 10px}
+ #portal .recipeFoot .textLink{font-size:16px}
+ #portal .recipeFoot{gap:10px}
+}
+@media(prefers-reduced-motion:reduce){#portal .preview:hover{transform:none}}
+
+#portal .repeatAction{margin-top:23px}

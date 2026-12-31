@@ -1,13 +1,19 @@
 import {store as S,local,api,offline,persistent,releaseURL,downloadURL,assetURL} from './store.js'
 import {$,$$,icon,esc,btn,modal,dialog,guard,say,size} from './ui.js'
+import {detect} from './devices.js'
 
 export function platform(){
+ if(!local){
+   const d=detect(navigator)
+   return d.mobile?'mobile':guide[d.os]?d.os:'other'
+ }
  const name=S.info.platform||navigator.userAgentData?.platform||navigator.platform||''
  if(/win/i.test(name)&&!name.includes('darwin'))return 'windows'
  if(/iPhone|iPad|Android/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&name==='MacIntel')return 'mobile'
  return /mac|darwin/i.test(name)?'mac':/linux/i.test(name)?'linux':'other'
 }
 export function downloads(){
+ if(!local&&!offline)return `<div class="line downloads"><a class="btn primary" href="#download">${icon('download')}按设备选择版本</a><a class="btn" href="#guide/usb">${icon('book-open')}连接指南</a></div>`
  return `<div class="line downloads"><a class="btn primary" href="${downloadURL}">${icon('download')}Windows x64</a>
  <a class="btn" href="${assetURL}Shiguang-Offline.zip">${icon('download')}通用离线版</a>
  <a class="small" href="${releaseURL}" target="_blank" rel="noopener">所有版本 ↗</a></div>`

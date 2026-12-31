@@ -5,6 +5,8 @@ from playwright.sync_api import sync_playwright, expect
 
 root=Path(__file__).resolve().parents[1]
 url=sys.argv[1]
+if '/start/' not in url and not url.startswith('file:') and '#' not in url:
+    url+='#album'
 (root/'.work').mkdir(exist_ok=True)
 with sync_playwright() as pw:
     engine=os.getenv('ENGINE','chromium')

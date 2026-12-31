@@ -25,6 +25,7 @@ def build(esbuild):
                         '--legal-comments=inline','--outfile='+str(temp)],cwd=BASE,check=True)
         js=temp.read_text('utf8')
     template=(DOC/'index.html').read_text('utf8')
+    template=template.replace('<link rel="stylesheet" href="./portal.css">','')
     css=(DOC/'font/wenkai.css').read_text('utf8').replace('./wenkai.woff',uri(DOC/'font/wenkai.woff','font/woff'))
     css+='\n'+(DOC/'style.css').read_text('utf8')
     mark=uri(DOC/'mark.svg','image/svg+xml')
@@ -38,7 +39,8 @@ def build(esbuild):
             "worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'")
     template=re.sub(r'(<meta http-equiv="Content-Security-Policy" content=")[^"]*"',r'\g<1>'+policy+'"',template)
     template=re.sub('<link rel="stylesheet" [^>]+><link rel="stylesheet" [^>]+>',lambda m:'<style>'+css+'</style>',template)
-    template=template.replace('./mark.svg',mark).replace('<script type="module" src="./main.js"></script>',
+    template=re.sub('<meta property="og:[^>]+>', '', template)
+    template=template.replace('./mark.svg',mark).replace('<script type="module" src="./entry.js"></script>',
             '<script type="module">'+script+'</script>')
     template=template.replace('<title>拾光相册</title>','<title>拾光相册 · 离线版</title>')
     html=dest/'Shiguang.html'

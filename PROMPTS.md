@@ -1,6 +1,6 @@
 # 拾光创作提示词 · 48 个起点
 
-**[打开可搜索、可一键复制的提示词库](https://rhr-jz.github.io/shiguang-album/prompts.html)**，复制时自动附带隐私约定。
+**[打开可搜索、可一键复制的提示词库](https://rhr-jz.github.io/shiguang-album/#prompts)**，复制时自动附带隐私约定。
 
 [直接试用](https://rhr-jz.github.io/shiguang-album/) · [选片与本地 AI 接入](LOCAL_AI.md) · [回到测试指南](TESTING.md)
 
