@@ -177,12 +177,153 @@ dialog.wide{width:min(1050px,95vw)}
 #cut{accent-color:var(--green)}
 .month{display:grid;grid-template-columns:24px repeat(31,1fr);gap:2px;margin-bottom:3px}
 .month span,.month button{aspect-ratio:1/1.6;background:#e7ebe5;border:none;padding:0;border-radius:2px}
-.season,.exhibit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:20px 0}
-.season .cover,.exhibit .cover{border-radius:10px;overflow:hidden}
-.exhibit{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.exhibit{display:grid;gap:15px;margin:20px 0;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.exhibit .cover{border-radius:10px;overflow:hidden}
+/* Season frames keep the entire image unless the user explicitly selects a crop. */
+#modal.seasonBook{width:min(95vw,clamp(626px,137dvh - 360px,1100px));padding:20px 24px 18px}
+#modal.seasonBook.vertical{width:min(95vw,clamp(855px,236dvh - 544px,1180px))}
+#modal.seasonBook .head{margin-bottom:18px;gap:16px}
+.seasonBook .head h2{flex:1;font-size:25px;letter-spacing:.055em}
+.seasonBook .group button{font-size:15px;padding:5px 12px}
+.seasonBook #msg:not(:empty){position:sticky;bottom:62px;padding:7px 14px;margin:-40px auto 0;width:max-content;background:#183d35;color:white;box-shadow:0 4px 14px #0002;border-radius:10px;pointer-events:none}
+.seasonBook #msg:empty{display:none}
+.season{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.vertical .season{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.seasonFrame{display:flex;align-items:center;justify-content:center;flex-direction:column;border:0;border-radius:12px;background:var(--season-paper);padding:0;width:100%;aspect-ratio:1.5;overflow:hidden;cursor:zoom-in}
+.vertical .seasonFrame{aspect-ratio:.64}
+.seasonFrame img{display:block;width:100%;height:100%;object-fit:contain;min-height:0}
+.crop .seasonFrame img{object-fit:cover}
+.seasonFrame.missing{cursor:default;gap:10px;color:var(--season-ink);font-size:16px}
+.seasonFrame.missing svg{width:36px;height:36px}
+.seasonBar,.seasonName,.seasonChoice,.seasonIndex,.seasonActions{display:flex;align-items:center}
+.seasonBar{min-height:42px;gap:12px;margin-top:5px}
+.seasonName{gap:6px;font-size:21px;color:var(--season-ink);-webkit-text-stroke:.025em}
+.seasonBar time{font-size:16px;color:#536962}
+.seasonChoice{margin-left:auto;max-width:100%}
+.seasonChoice .icon{padding:8px}
+.seasonChoice .icon svg{width:17px;height:17px}
+.seasonIndex{position:relative;justify-content:center;gap:4px;font-size:15px;color:var(--green);min-height:34px;padding:0 5px;border-radius:6px}
+.seasonIndex svg{width:14px;height:14px}
+.seasonIndex:hover{background:var(--tint)}
+.seasonIndex:focus-within{outline:2px solid #68ae94}
+.seasonIndex select{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;margin:0!important;padding:0;font-size:16px}
+.seasonActions{position:sticky;bottom:-1px;justify-content:flex-end;gap:10px;margin-top:12px;padding-top:16px;border-top:1px solid var(--line);background:var(--paper)}
+.seasonActions .primary{margin-right:auto}
+.vertical .seasonBar{flex-wrap:wrap;gap:2px 8px;justify-content:space-between}
+.vertical .seasonChoice{flex-basis:100%;justify-content:space-between}
+@media(max-width:930px){
+ .vertical .season{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal.seasonBook.vertical{width:min(95vw,clamp(358px,60dvh - 176px,650px))}
+ .vertical .seasonFrame{max-height:max(136px,46dvh - 160px)}
+ .vertical .seasonBar time{font-size:14px}
+ .vertical .seasonName{font-size:18px;gap:4px}
+}
+@media(max-width:740px){
+ #modal.seasonBook,#modal.seasonBook.vertical{padding:15px}
+ #modal.seasonBook .head{gap:6px;margin-bottom:14px}
+ .seasonBook .head h2{font-size:21px;letter-spacing:0}
+ .seasonBook .head .icon{padding:5px}
+ .seasonBook .group button{font-size:14px;padding:5px 8px}
+ .season,.vertical .season{gap:12px}
+ .seasonBar{flex-wrap:wrap;gap:2px 8px;justify-content:space-between;align-content:start}
+ .seasonChoice{flex-basis:100%;justify-content:space-between}
+ .seasonFrame.missing{font-size:13px;gap:4px}
+ .seasonFrame.missing svg{width:24px;height:24px}
+ .seasonName{font-size:18px;gap:4px}
+ .seasonBar time{font-size:14px}
+ .seasonActions{gap:6px;justify-content:space-between;padding-top:13px}
+ .seasonActions button{font-size:15px;gap:5px;padding:9px 8px}
+ .seasonActions svg{width:16px;height:16px}
+}
+@media(max-width:390px){
+ .seasonActions svg{display:none}
+ .seasonBook .group button{font-size:13px;padding:5px}
+ .seasonName svg{width:16px;height:16px}
+ .seasonIndex{gap:0;padding:0}
+ .seasonBar time,.vertical .seasonBar time,.seasonIndex{font-size:13px}
+}
 #hall{height:60dvh;margin:14px 0;background:#e4e5d9;overflow:auto;border-radius:12px}
-.world{margin:15px 0 8px;border-radius:16px;overflow:hidden}
-.world canvas{width:100%;height:clamp(260px,47vh,620px);background:#cadae0;display:block;touch-action:none;cursor:grab}
+/* The map takes a landscape frame. Its photo strip moves below on narrow screens. */
+#main:has(.atlas){padding-bottom:36px}
+.atlasTitle{margin-bottom:20px}
+.atlasTitle .row{gap:22px}
+#mapCount{color:var(--muted);font-size:16px;margin-top:7px}
+#mapyear{padding-inline:14px;background-color:#fff}
+.atlas{container-type:inline-size}
+.atlasBody{display:grid;grid-template-columns:minmax(0,1fr) clamp(298px,24%,396px);border-radius:19px;background:white;border:1px solid var(--line);overflow:hidden;box-shadow:0 6px 22px #194b3e06}
+.world{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.85;min-height:425px;width:100%;background:linear-gradient(155deg,#d8eae5,#c3dede 60%,#b7d6d9)}
+.world canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.world canvas:active{cursor:grabbing}
+.world canvas:focus-visible{outline:3px solid #458470;outline-offset:-4px}
+.mapCredit{position:absolute;bottom:15px;left:20px;font-size:13px;pointer-events:none;color:#375e5c;text-shadow:0 1px 3px #ffffffe0}
+.compass{display:flex;flex-direction:column;align-items:center;position:absolute;top:18px;left:19px;pointer-events:none;color:#326660;font:14px Georgia,serif}
+.compass svg{width:45px;height:45px}
+.mapZoom{position:absolute;right:18px;bottom:16px;display:flex;padding:3px;background:#fffffff2;box-shadow:0 2px 12px #154d4526;border-radius:12px}
+.mapZoom .icon{border-radius:9px;padding:10px}
+.mapZoom .icon:last-child{position:relative;margin-left:8px}
+.mapZoom .icon:last-child:before{content:'';position:absolute;left:-4px;height:18px;border-left:1px solid #c6d6d1}
+.mapPin,.mapPin:active{position:absolute;transform:translate(-50%,calc(-100% - 6px));width:52px;height:52px;background:#fff;color:white;padding:0;border:3px solid white;border-radius:13px;box-shadow:0 4px 12px #153f4150}
+.mapPin:after{content:'';position:absolute;bottom:-9px;left:calc(50% - 7px);border:7px solid transparent;border-top:8px solid white;border-bottom:0}
+.mapPin img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.mapPin span{position:absolute;top:-9px;right:-10px;min-width:23px;border:2px solid white;border-radius:22px;background:#205d50;color:white;font-size:13px;line-height:19px;padding-inline:4px}
+.mapPin[aria-pressed=true],.mapPin:hover{border-color:#186250;z-index:1}
+.mapPin[aria-pressed=true]:after,.mapPin:hover:after{border-top-color:#186250}
+#near{min-width:0;height:0;min-height:100%;display:flex;flex-direction:column;padding-inline:clamp(16px,1.6cqw,26px);overflow:hidden}
+.atlasIntro{padding:21px 0 16px}
+.atlasIntro h2{display:flex;align-items:center;gap:9px;min-width:0;flex:1;font-size:22px}
+.atlasIntro h2 svg{color:var(--green);width:22px;height:22px}
+.atlasIntro h2 small{font-size:16px;-webkit-text-stroke:.009em}
+.atlasIntro p{color:#62766c;font-size:16px;line-height:1.55;margin:10px 0 0}
+#near .ghost{font-size:15px;color:var(--green);padding:4px 0}
+#near .ghost svg{width:16px;height:16px}
+#near .mapPhotos{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-content:start;min-height:0;flex:1;grid-auto-rows:calc((100% - 9px)/2);overflow:auto;scrollbar-width:thin;scrollbar-color:#c5d8cf transparent;overscroll-behavior:contain;scroll-snap-type:y proximity}
+.mapPhotos .tile{border:0;padding:0;aspect-ratio:auto;width:100%;height:100%;scroll-snap-align:start}
+.mapPhotos .tall img{object-fit:contain;background:#edf1eb}
+.mapPhotos .tile:focus-visible{outline-offset:-3px}
+.atlasBottom{display:flex;gap:8px;align-items:center;padding:16px 0 20px;margin-top:auto;justify-content:space-between}
+.atlasBottom button{flex:1;font-size:16px;background-color:#f5f8f4;border-color:#dae5dc;color:var(--green);padding-inline:6px}
+.atlasBottom .ghost{flex:none;background:transparent;padding-right:5px}
+.atlasBottom .primary{background:var(--green);color:white}
+@container(min-width:1300px){
+ #near .mapPhotos{grid-auto-rows:calc((100% - 18px)/3)}
+}
+@container(max-width:875px){
+ .atlasBody{display:block}
+ .world{min-height:264px;aspect-ratio:1.85}
+ #near{height:auto;min-height:0;padding:0 17px}
+ #near .mapPhotos{--row:calc((100cqw - 64px)/5.8);grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;flex:none;grid-auto-rows:var(--row);max-height:calc(2 * var(--row) + 7px)}
+ .atlasIntro{padding:16px 0 12px}
+ .atlasIntro p{margin-top:6px}
+ .atlasBottom{padding:13px 0 16px}
+ .atlasBottom button{flex:none;padding-inline:18px}
+ .atlasBottom button:only-child{margin-left:auto}
+}
+@container(max-width:540px){
+ .world{aspect-ratio:1.36;min-height:238px}
+ .compass{top:8px;left:9px;font-size:10px}
+ .compass svg{width:29px;height:29px}
+ .mapZoom{right:9px;bottom:9px;padding:1px;border-radius:10px}
+ .mapZoom .icon{padding:8px}
+ .mapCredit{left:10px;bottom:11px;font-size:11px}
+ .mapPin,.mapPin:active{width:34px;height:34px;border:2px solid white;border-radius:9px}
+ .mapPin img{border-radius:7px}
+ .mapPin span{top:-8px;right:-8px;min-width:18px;font-size:12px;line-height:16px;padding-inline:3px;border-width:1px}
+ #near{padding:0 13px}
+ #near .mapPhotos{--row:calc((100cqw - 42px)/3.48);grid-template-columns:repeat(3,minmax(0,1fr))}
+ .atlasIntro h2{font-size:19px}
+ .atlasIntro p{font-size:15px}
+ .atlasBottom button:only-child{flex:1}
+}
+@media(max-width:700px){
+ .atlasTitle .row{display:block}
+ #mapCount{display:block;margin-top:3px;font-size:14px}
+ #mapyear{font-size:15px;padding-inline:6px}
+ .atlasTitle{gap:6px}
+}
+@media(max-width:360px){
+ header .mode,header .primary{padding-inline:6px;font-size:15px;gap:4px}
+ .atlasTitle #mapCount{font-size:13px}
+}
 .faces{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin:16px 0}
 .person{flex-direction:column;border:none;background:none;padding:0}
 .face{width:120px;height:120px;overflow:hidden;position:relative;border-radius:50%;background:#dbe5df}
@@ -190,7 +331,7 @@ dialog.wide{width:min(1050px,95vw)}
 .face img{width:100%;height:100%;object-fit:fill}
 #matches{margin-bottom:20px}
 #msg,#viewerMsg{margin-top:10px;color:var(--green);font-size:16px}
-@media(max-width:700px){.dayhead{gap:7px;white-space:nowrap}.dayhead h2{font-size:18px}.dayhead small{font-size:14px}.dayhead button{font-size:0;gap:0}.dayhead button svg{width:18px}.season .cover{height:120px}.month{gap:1px}.month span,.month button{height:24px}.lightbox .stage button{padding:7px}}
+@media(max-width:700px){.dayhead{gap:7px;white-space:nowrap}.dayhead h2{font-size:18px}.dayhead small{font-size:14px}.dayhead button{font-size:0;gap:0}.dayhead button svg{width:18px}.month{gap:1px}.month span,.month button{height:24px}.lightbox .stage button{padding:7px}}
 @media(max-width:370px){header .mobile:not(button),.tools small,.dayhead small{display:none}header{gap:1px}.tools button{padding:5px 7px}}
 
 

@@ -2,13 +2,13 @@
 
 把手机照片复制到自己的电脑，按画面、日期、文字和人物找回它们，再把选片做成画册、短片或三维展览。
 
-[体验网页版](https://rhr-jz.github.io/shiguang-album/)　·　[下载 Windows x64 测试版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.2.1/Shiguang-Windows-x64.zip)　·　[版本记录](https://github.com/rhr-jz/shiguang-album/releases)
+[体验网页版](https://rhr-jz.github.io/shiguang-album/)　·　[下载 Windows x64 测试版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.2.2/Shiguang-Windows-x64.zip)　·　[版本记录](https://github.com/rhr-jz/shiguang-album/releases)
 
 ![拾光相册示例图库](preview.jpg)
 
 ## 选择适合你的版本
 
-[五分钟真机测试与排障](TESTING.md)　·　[通用离线版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.2.1/Shiguang-Offline.zip)　·　[全部桌面版本](https://github.com/rhr-jz/shiguang-album/releases/tag/v0.2.1)
+[五分钟真机测试与排障](TESTING.md)　·　[通用离线版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.2.2/Shiguang-Offline.zip)　·　[全部桌面版本](https://github.com/rhr-jz/shiguang-album/releases/tag/v0.2.2)
 
 通用离线版解压后双击 Shiguang.html，适合新版浏览器，不需要安装 Python、登录或联网。Windows x64 完整版附带本地 AI 运行环境。macOS 和 Linux 轻量版支持本地持久化、按内容去重和已挂载的相机目录，主要用于不需要 AI 的电脑。操作系统阻止未签名程序运行时，请选离线网页版。
 
@@ -43,7 +43,9 @@ USB 导入通过 Windows Shell 读取系统暴露的 DCIM、Pictures、Movies �
 
 - 输入文字查日期、设备、文件名、地点、备注或识别结果。点「筛选」限定日期、相机、收藏，或在已建索引时输入中文画面描述和排除词。相似度排序不保证识别正确。
 - 选择照片后，可存入固定专题、导出原件和 CSV、滑动对照、放映或制作离线画册。未选照片时保存专题会记录筛选条件。每日精选按置顶、收藏和像素数自动挑选，每天一张。
-- 人生地图仅用本地坐标和 Natural Earth 粗底图。时间折叠包含滑杆和叠放。我的四季可手工换片。一年的颜色支持日历与 PNG。被遗忘的一天支持抽取和手记。
+- 人生地图使用本地坐标和 Natural Earth 离线底图，点地图上的缩略图可查看附近照片。无坐标照片可在「未定位」中查看，填写地点文字只用于搜索。
+- 我的四季根据照片方向调整排版。点箭头换片、点序号选择文件、点画面看大图。默认「完整显示」，可选择「铺满画框」居中裁切。保存选片会记住显示方式，导出四联图会沿用预览取景。
+- 时间折叠包含滑杆和叠放。一年的颜色支持日历与 PNG。被遗忘的一天支持抽取和手记。
 - 人生摄影展可调序、写展签。记忆放映机可收藏片单并导出无声 WebM。重返现场可制作复拍卡。家庭时光机按人物名筛同框照。三维美术馆可用 WASD、方向键、触屏和点地移动，手动选片最多 24 幅。
 - 这是独立的公开测试版。原个人站点的云同步、远程家庭邀请、个人旧作、精细地理瓦片、自动几何配准、复杂的选片模型、视频剪辑与 MP4 导出未移植。人物校对没有完整的审计与撤销历史。RAW 目前独立归档，不自动配对或替代 JPEG。
 

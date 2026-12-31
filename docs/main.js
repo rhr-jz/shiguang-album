@@ -139,7 +139,7 @@ function render(){
  <div class="group desktop">${btn('normal','grid-2x2','','icon '+(!dense?'on':''),'大图')+btn('dense','grid-3x3','','icon '+(dense?'on':''),'小图')}</div>`}</div></div>`
  if(special){
    const root=document.createElement('div');main.append(root)
-   workCleanup=works(root,page,visible(),{open:openViewer,filter:ids=>navigate('all',{ids}),job:startJob,go:navigate})
+   workCleanup=works(root,page,visible(),{open:openViewer,filter:ids=>navigate('all',{ids}),job:startJob,go:navigate,tools:$('.tools',main)})
  }else{
    let body=''
    if(page==='all'&&!active&&!selecting)body+=banner()

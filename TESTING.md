@@ -12,7 +12,7 @@
 | ChromeOS、移动浏览器、没有安装权限的电脑 | 网站或通用离线包 | 选择操作系统能读到的文件。可以直接在手机浏览器用系统照片选择器 |
 | 老设备、受管电脑 | 先测试新版浏览器 | 系统策略禁止外接存储时，请遵循设备管理员的规定 |
 
-[版本下载](https://github.com/rhr-jz/shiguang-album/releases/tag/v0.2.1) 中的通用离线包解压后打开 Shiguang.html。原生桌面程序为未签名测试包。Mac 解压后用 Open.command，Linux 用解压目录中的 Shiguang 可执行文件。若操作系统不允许启动，优先使用通用离线版。浏览器和桌面版互不自动同步。
+[版本下载](https://github.com/rhr-jz/shiguang-album/releases/tag/v0.2.2) 中的通用离线包解压后打开 Shiguang.html。原生桌面程序为未签名测试包。Mac 解压后用 Open.command，Linux 用解压目录中的 Shiguang 可执行文件。若操作系统不允许启动，优先使用通用离线版。浏览器和桌面版互不自动同步。
 
 ## 五分钟真机检查
 

@@ -38,19 +38,23 @@ function draw(ctx,im,x,y,w,h,crop=true){
  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip()
  ctx.drawImage(im,x+(w-im.width*scale)/2,y+(h-im.height*scale)/2,im.width*scale,im.height*scale);ctx.restore()
 }
-async function sheet(ms,title,revisit=false){
+async function sheet(ms,title,revisit=false,{ratio=1.5,crop=false}={}){
  await document.fonts.ready
  const c=document.createElement('canvas')
- c.width=1800;c.height=revisit?1480:1820
+ const w=revisit?1664:820,h=revisit?1040:Math.round(w/ratio)
+ c.width=1800;c.height=revisit?1480:162+2*(h+104)
  const g=c.getContext('2d')
  g.fillStyle='#f5f3e9';g.fillRect(0,0,c.width,c.height)
  g.fillStyle='#164e43';g.font='58px "LXGW WenKai GB Screen",serif';g.fillText(title,68,104,1650)
  for(const [i,m] of ms.entries()){
-   if(!m)continue
-   const w=revisit?1664:820,h=revisit?1040:706,x=68+(i%2)*844,y=162+Math.floor(i/2)*810
-   draw(g,await imageFor(m),x,y,w,h,!revisit)
+   const x=68+(i%2)*844,y=162+Math.floor(i/2)*(h+104)
+   if(!revisit){
+     g.fillStyle=seasonsInfo[i].paper;g.fillRect(x,y,w,h)
+     g.fillStyle='#164e43'
+   }
+   if(m)draw(g,await imageFor(m),x,y,w,h,crop)
    g.font='36px "LXGW WenKai GB Screen",serif'
-   g.fillText((revisit?'':('春夏秋冬'[i]+'  ·  '))+human(date(m)),x,y+h+55)
+   g.fillText((revisit?'':'春夏秋冬'[i])+(m?(revisit?'':'  ·  ')+human(date(m)):''),x,y+h+55)
    if(revisit){
      g.fillText([m.place,m.model,m.width?m.width+' × '+m.height:''].filter(Boolean).join('　'),x,y+h+123,1600)
      g.fillText(m.note||'在同一位置，试着让画面里的固定景物重合。',x,y+h+186,1620)
@@ -170,18 +174,74 @@ function colors(ms,ctx){
    c.toBlob(b=>saveBlob(b,'一年色彩.png'))
  })
 }
-function seasons(ms){
+const seasonsInfo=[
+ {label:'春',months:'3 – 5 月',paper:'#e3eee5',ink:'#337452',symbol:icon('flower-2')},
+ {label:'夏',months:'6 – 8 月',paper:'#f9efd8',ink:'#99591b',symbol:icon('sun')},
+ {label:'秋',months:'9 – 11 月',paper:'#f6e7dc',ink:'#ac5131',symbol:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18C-3 3 16 6 21 2c0 19-10 20-16 16ZM2 22 15 10m-6 5v-4m2 2h4"/></svg>'},
+ {label:'冬',months:'12 – 2 月',paper:'#e4edf3',ink:'#3c6685',symbol:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10m0-10L3.34 17M9 4l3 3 3-3m0 16-3-3-3 3M4 10l3.7-.5L6.5 6m11 12-1.2-3.5 3.7-.5m-13.5 4 1.2-3.5L4 14m16-4-3.7-.5L17.5 6"/></svg>'}
+]
+function seasons(ms,ctx){
  const decks=[0,1,2,3].map(k=>ms.filter(m=>Math.floor((+m.taken.slice(5,7)%12)/3)===((k+1)%4)))
- const selected=decks.map((arr,i)=>arr.find(m=>m.id===S.prefs.seasons?.[i])||arr[0])
- function paint(){
-   modal('我的四季',`<div class="season">${decks.map((arr,i)=>`<div><h3>${'春夏秋冬'[i]}</h3>${arr.length?`<div class="cover">${photo(selected[i])}</div>${selectPhoto(arr,selected[i],'season'+i)}`:'<small>这一季还没照片</small>'}</div>`).join('')}</div>
-    <div class="line">${btn('keep','pin','保存选片')+btn('poster','download','四联图')+btn('booklet','book-open','网页画册')}</div>`,true)
-   hydrate(dialog)
-   decks.forEach((arr,i)=>{if(arr.length)$('#season'+i).onchange=e=>{selected[i]=arr.find(m=>m.id===e.target.value);paint()}})
+ // Preserve manual picks. For a new season prefer pinned, favourite and camera photos.
+ const rank=m=>(m.pin?16:0)+(m.star?8:0)+(m.model?2:0)-(/screenshot|截屏|截图|screen[_ -]?shot/i.test(m.name)?4:0)
+ const selected=decks.map((arr,i)=>arr.find(m=>m.id===S.prefs.seasons?.[i])||arr.reduce((a,m)=>!a||rank(m)>rank(a)?m:a,null))
+ const layout={crop:S.prefs.seasonCrop===true}
+ const card=(m,i)=>{
+   const {label,months,paper,ink,symbol}=seasonsInfo[i],arr=decks[i]
+   const head='<span class="seasonName">'+symbol+label+'</span>'
+   const style='--season-ink:'+ink+';--season-paper:'+paper
+   if(!m)return '<section style="'+style+'"><div class="seasonFrame missing">'+symbol+'<span>这一季还没有照片</span></div><div class="seasonBar">'+head+'<small>'+months+'</small></div></section>'
+   return '<section style="'+style+'"><button class="seasonFrame" data-preview="'+i+'" aria-label="查看'+label+'季大图">'+photo(m)+'</button>'+
+     '<div class="seasonBar">'+head+'<time datetime="'+date(m)+'">'+date(m).replaceAll('-','.')+'</time>'+
+     '<div class="seasonChoice">'+btn('prior'+i,'chevron-left','','icon',label+'季上一张')+
+     '<div class="seasonIndex"><span></span>'+icon('chevron-down')+selectPhoto(arr,m,'season'+i)+'</div>'+
+     btn('after'+i,'chevron-right','','icon',label+'季下一张')+'</div></div></section>'
  }
- paint()
- action('keep',async()=>{await S.save({},{seasons:selected.map(m=>m?.id||null)});say('已保存')})
- action('poster',()=>sheet(selected,'我的四季'))
+ modal('我的四季','<div class="season">'+selected.map(card).join('')+'</div>'+
+   '<div class="seasonActions">'+btn('keep','check','保存选片','primary')+btn('poster','download','四联图')+btn('booklet','book-open','网页画册')+'</div>',true)
+ dialog.classList.add('seasonBook')
+ $('.head',dialog).firstElementChild.insertAdjacentHTML('afterend','<div class="group">'+btn('whole','','完整显示')+btn('fill','','铺满画框')+'</div>')
+ function reframe(){
+   const all=selected.filter(Boolean)
+   const vertical=all.filter(m=>m.width>0&&m.height>m.width).length>=all.length/2
+   dialog.classList.toggle('vertical',vertical)
+   dialog.classList.toggle('crop',layout.crop)
+   for(const key of ['whole','fill']){
+     const on=layout.crop===(key==='fill'),b=$('[data-do="'+key+'"]',dialog)
+     b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
+   }
+ }
+ decks.forEach((arr,i)=>{
+   if(!arr.length)return
+   const el=$$('.season section',dialog)[i],sel=$('select',el),frame=$('.seasonFrame',el)
+   sel.setAttribute('aria-label','选择'+'春夏秋冬'[i]+'季照片')
+   frame.onclick=guard(()=>ctx.open(selected[i],arr))
+   function refresh(n){
+     const m=arr[(n+arr.length)%arr.length]
+     if(m!==selected[i]){
+       selected[i]=m;frame.innerHTML=photo(m);hydrate(frame)
+       const time=$('time',el)
+       time.dateTime=date(m);time.textContent=date(m).replaceAll('-','.')
+       reframe()
+     }
+     sel.value=m.id
+     $('.seasonIndex span',el).textContent=(sel.selectedIndex+1)+' / '+arr.length
+     $('.seasonIndex',el).title=m.name
+   }
+   sel.onchange=()=>refresh(sel.selectedIndex)
+   action('prior'+i,()=>refresh(sel.selectedIndex-1))
+   action('after'+i,()=>refresh(sel.selectedIndex+1))
+   if(arr.length===1)$('.seasonChoice',el).hidden=true
+   refresh(sel.selectedIndex)
+ })
+ reframe();hydrate(dialog)
+ action('whole',()=>{layout.crop=false;reframe()})
+ action('fill',()=>{layout.crop=true;reframe()})
+ action('keep',async()=>{await S.save({},{seasons:selected.map(m=>m?.id||null),seasonCrop:layout.crop});say('已保存选片')})
+ action('poster',()=>{
+   const frame=$('.seasonFrame',dialog).getBoundingClientRect()
+   return sheet(selected.slice(),'我的四季',false,{ratio:frame.width/frame.height,crop:layout.crop})
+ })
  action('booklet',()=>offline(selected.filter(Boolean),'我的四季'))
 }
 function randomDay(ms,ctx){
@@ -284,7 +344,7 @@ export function works(root,page,list,ctx){
    if(k==='family')return persons(root,ms,ctx,true)
    if(!pics.length)return say('先导入几张可预览的照片')
    if(k==='compare')return compare(pics)
-   if(k==='seasons')return seasons(pics)
+   if(k==='seasons')return seasons(pics,ctx)
    if(k==='color')return colors(pics,ctx)
    if(k==='day')return randomDay(pics,ctx)
    if(k==='show')return show(pics)
@@ -298,82 +358,185 @@ export function works(root,page,list,ctx){
 }
 
 
+const atlasLabels=[
+ [52,-106,'北美洲'],[-14,-58,'南美洲'],[51,20,'欧洲'],[10,19,'非洲'],[48,91,'亚洲'],[-25,134,'大洋洲'],[-81,25,'南极洲'],
+ [17,-38,'大 西 洋',true],[-25,76,'印 度 洋',true],[-13,-128,'太 平 洋',true]
+]
+function drawAtlas(c,land,point,zoom,pins){
+ const g=c.getContext('2d'),ratio=Math.min(devicePixelRatio,2),w=c.clientWidth,h=c.clientHeight
+ if(c.width!==Math.round(w*ratio)||c.height!==Math.round(h*ratio)){
+   c.width=Math.round(w*ratio);c.height=Math.round(h*ratio)
+ }
+ g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h)
+ const grid=[.001,.005,.01,.05,.1,.25,.5,1,2,5,10,15,30,45,60].find(n=>n*zoom>=64)||60
+ const [x,y]=point(0,0),step=grid*zoom
+ g.strokeStyle='#39757222';g.lineWidth=.75;g.beginPath()
+ for(let u=x%step;u<w;u+=step){g.moveTo(u,0);g.lineTo(u,h)}
+ for(let v=y%step;v<h;v+=step){g.moveTo(0,v);g.lineTo(w,v)}
+ g.stroke()
+ const paper=g.createLinearGradient(0,0,w,h)
+ paper.addColorStop(0,'#edf0dc');paper.addColorStop(.54,'#fcf7e5');paper.addColorStop(1,'#ededd8')
+ g.lineJoin='round';g.fillStyle=paper;g.strokeStyle='#8eae973f';g.lineWidth=4
+ g.beginPath()
+ for(const ring of land){
+   g.moveTo(...point(ring[0][1],ring[0][0]))
+   for(const [lon,lat] of ring)g.lineTo(...point(lat,lon))
+   g.closePath()
+ }
+ g.stroke();g.fill('evenodd');g.strokeStyle='#90aa8d';g.lineWidth=.8;g.stroke()
+ if(zoom>Math.max(14,w/75))return
+ g.textAlign='center';g.textBaseline='middle'
+ const size=Math.max(12,Math.min(19,w/62))
+ for(const [a,b,name,water] of atlasLabels){
+   const [u,v]=point(a,b)
+   if(water&&w<620||u<size*1.7||u>w-size*1.7||v<16||v>h-25)continue
+   if(pins.some(p=>Math.abs(p.x-u)<size*2+32&&Math.abs(p.y-26-v)<45))continue
+   g.font=(water?size-2:size)+'px "LXGW WenKai GB Screen",serif'
+   g.fillStyle=water?'#537e81':'#637856'
+   g.fillText(name,u,v)
+ }
+}
 function places(root,ms,ctx){
- const located=ms.filter(m=>Number.isFinite(m.lat)&&Number.isFinite(m.lon))
- const years=[...new Set(located.map(m=>m.taken.slice(0,4)))]
- root.innerHTML=`<div class="between"><p class="muted small">${located.length} 项有坐标 · ${ms.length-located.length} 项没有坐标${S.demo?' · 演示地点为虚构':''}</p>
- <div class="line"><select id="mapyear" aria-label="拍摄年份"><option value="">所有年份</option>${years.map(y=>`<option>${y}</option>`).join('')}</select>
- ${btn('minus','minus','','icon','缩小')+btn('plus','plus','','icon','放大')+btn('fit','maximize-2','','icon','显示全部')}</div></div>
- <div class="world"><canvas tabindex="0" aria-label="地图，可拖动和滚轮缩放。照片列表在下方。"></canvas></div>
- <div class="between"><small>Natural Earth · 离线底图</small><small>拖动地图，点标记查看照片</small></div>
- <div id="near"></div>`
- const c=$('canvas',root),g=c.getContext('2d')
- let data,active=located,lat=0,lon=0,zoom=1,points=[],drag=null
- const point=(a,b)=>[c.clientWidth/2+(b-lon)*zoom,c.clientHeight/2-(a-lat)*zoom]
- function paint(){
-   if(!data||!c.isConnected)return
-   const ratio=Math.min(devicePixelRatio,2)
-   c.width=c.clientWidth*ratio;c.height=c.clientHeight*ratio
-   g.scale(ratio,ratio);g.fillStyle='#eef0dd';g.lineWidth=.7;g.strokeStyle='#b3c6b1'
-   for(const ring of data.land){
-     g.beginPath()
-     for(const [b,a] of ring)g.lineTo(...point(a,b))
-     g.closePath();g.fill();g.stroke()
-   }
-   points=[]
-   const clusters=new Map()
-   for(const m of active){
-     const [x,y]=point(m.lat,m.lon)
-     if(x<0||y<0||x>c.clientWidth||y>c.clientHeight)continue
-     const key=Math.round(x/44)+':'+Math.round(y/44)
-     if(!clusters.has(key))clusters.set(key,{x,y,items:[]})
-     clusters.get(key).items.push(m)
-   }
-   for(const p of clusters.values()){
-     const {x,y,items}=p
-     points.push(p)
-     g.fillStyle='#246154';g.strokeStyle='#fff';g.lineWidth=2
-     g.beginPath();g.arc(x,y,17,0,Math.PI*2);g.fill();g.stroke()
-     g.font='15px "LXGW WenKai GB Screen"';g.textAlign='center';g.fillStyle='white'
-     g.fillText(items.length,x,y+5,28)
-   }
- }
- function near(list){
-   const el=$('#near',root)
-   el.innerHTML=`<div class="between dayhead"><h2>${list[0]?.place?esc(list[0].place):'地点照片'} · ${list.length}</h2>${list.length?btn('see','images','查看全部'):''}</div>`+
-   (list.length?pictures(list.slice(0,30)):'<p class="muted">没有可用定位。可在照片详情里填写地点后搜索。</p>')
-   listen(el,'[data-do=see]',()=>ctx.filter(list.map(m=>m.id)))
-   gallery(el,list,ctx)
- }
- function fit(){
-   const year=$('#mapyear',root).value
-   active=located.filter(m=>m.taken.startsWith(year))
+ const hasGPS=m=>Number.isFinite(m.lat)&&Number.isFinite(m.lon)&&Math.abs(m.lat)<=90&&Math.abs(m.lon)<=180
+ const years=[...new Set(ms.map(m=>m.taken.slice(0,4)))]
+ ctx.tools.classList.add('atlasTitle')
+ $('.row',ctx.tools).insertAdjacentHTML('beforeend','<span id="mapCount"></span>')
+ $('.actions',ctx.tools).innerHTML=`<select id="mapyear" aria-label="拍摄年份" ${!years.length?'hidden':''}><option value="">所有年份</option>${years.map(y=>`<option>${esc(y)}</option>`).join('')}</select>`
+ const year=$('#mapyear',ctx.tools)
+ root.className='atlas'
+ root.innerHTML=`<div class="atlasBody"><div class="world">
+   <canvas tabindex="0" aria-label="人生地图。拖动或按方向键平移，按加减键缩放，按 Home 显示全部。"></canvas>
+   <div class="markers"></div>
+   <div class="compass" aria-hidden="true">N<svg viewBox="0 0 48 48" fill="none">
+     <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width=".8"/>
+     <path d="M2 24h44M24 2v44" stroke="currentColor" stroke-width=".8"/>
+     <path d="m24 1 6 23-6 21-6-21z" fill="#fffdf2" stroke="currentColor"/>
+     <path d="M24 1v23h-6zm0 44V24h6z" fill="currentColor"/></svg></div>
+   <small class="mapCredit">Natural Earth · 离线底图</small>
+   <div class="mapZoom">${btn('minus','minus','','icon','缩小')+btn('plus','plus','','icon','放大')+btn('fit','maximize-2','','icon','显示全部')}</div>
+ </div><section id="near" aria-label="地图照片"></section></div>`
+ const c=$('canvas',root),markers=$('.markers',root),panel=$('#near',root)
+ let land,active=[],missing=[],chosen,lat=0,lon=0,zoom=1,drag,auto=true,raf=0
+ const base=()=>Math.min(c.clientWidth/370,c.clientHeight/172)
+ function bounds(){
+   if(!auto)return
    let l=180,r=-180,b=90,t=-90
    for(const m of active){l=Math.min(l,m.lon);r=Math.max(r,m.lon);b=Math.min(b,m.lat);t=Math.max(t,m.lat)}
-   if(!active.length){l=-180;r=180;b=-75;t=75}
-   lon=(l+r)/2;lat=(t+b)/2
-   zoom=Math.min(180,(c.clientWidth-65)/Math.max(.01,r-l),(c.clientHeight-65)/Math.max(.01,t-b))
-   near(active);paint()
- }
- $('#mapyear',root).onchange=fit
- function scale(f){zoom=Math.min(20000,Math.max(.35,zoom*f));paint()}
- listen(root,'[data-do=minus]',()=>scale(.55));listen(root,'[data-do=plus]',()=>scale(1.8))
- listen(root,'[data-do=fit]',fit)
- c.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.8:1.25)}
- c.onpointerdown=e=>{drag=[e.clientX,e.clientY,lon,lat];c.setPointerCapture(e.pointerId)}
- c.onpointermove=e=>{if(!drag)return;lon=drag[2]-(e.clientX-drag[0])/zoom;lat=drag[3]+(e.clientY-drag[1])/zoom;paint()}
- c.onpointerup=e=>{
-   if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<6){
-     const hit=points.find(p=>Math.hypot(e.offsetX-p.x,e.offsetY-p.y)<22)
-     if(hit)near(hit.items)
+   const w=c.clientWidth,h=c.clientHeight
+   if(!active.length||r-l>195||t-b>115){
+     zoom=base();lon=0;lat=0
+     // Leave room for the thumbnail above a high-latitude point.
+     if(active.length)zoom=Math.min(zoom,(w-82)/Math.max(Math.abs(r),Math.abs(l),1)/2,(h-138)/Math.max(1,t-b))
+   }else{
+     zoom=Math.min(w/46,(w-90)/Math.max(.01,r-l),(h-150)/Math.max(.01,t-b))
+     lon=(l+r)/2;lat=(t+b)/2+5/zoom
    }
-   drag=null
+   zoom=Math.max(.1,zoom)
+   if(active.length){
+     lat=Math.max(lat,t-(h/2-78)/zoom)
+     lat=Math.min(lat,b+(h/2-58)/zoom)
+   }
  }
- c.onpointercancel=()=>drag=null
- const obs=new ResizeObserver(paint);obs.observe(c)
+ function draw(){
+   if(!c.isConnected||!c.clientWidth||!c.clientHeight)return
+   bounds()
+   const w=c.clientWidth,h=c.clientHeight,gap=w<540?45:68,clusters=new Map()
+   const point=(a,b)=>[w/2+(b-lon)*zoom,h/2-(a-lat)*zoom]
+   for(const m of active){
+     const [x,y]=point(m.lat,m.lon)
+     if(x<0||y<0||x>w||y>h)continue
+     // Cluster by distance instead of splitting neighbours across a grid boundary.
+     const col=Math.floor(x/gap),row=Math.floor(y/gap)
+     let pin
+     for(let a=col-1;!pin&&a<=col+1;a++)for(let b=row-1;b<=row+1;b++){
+       const p=clusters.get(a+':'+b)
+       if(p&&Math.abs(p.x-x)<gap&&Math.abs(p.y-y)<gap){pin=p;break}
+     }
+     if(!pin){pin={x,y,items:[]};clusters.set(col+':'+row,pin)}
+     pin.items.push(m)
+   }
+   const pins=[...clusters.values()]
+   if(land)drawAtlas(c,land,point,zoom,pins)
+   const left=new Map([...markers.children].map(b=>[b.dataset.key,b]))
+   for(const p of pins){
+     const first=p.items[0],n=p.items.length
+     let el=left.get(first.id)
+     if(!el){
+       el=document.createElement('button');el.className='mapPin';el.dataset.key=first.id
+       el.innerHTML=photo(first)+'<span></span>';markers.append(el)
+       const img=$('img',el)
+       S.url(first).then(url=>{if(img.isConnected)img.src=url}).catch(()=>img.hidden=true)
+     }
+     left.delete(first.id)
+     el.lastElementChild.textContent=n
+     el.setAttribute('aria-label','查看此处的 '+n+' 项')
+     el.setAttribute('aria-pressed',String(!!chosen&&p.items.includes(chosen)))
+     el.style.left=p.x+'px';el.style.top=p.y+'px'
+     el.onclick=()=>{chosen=first;near(p.items,'spot');schedule()}
+   }
+   for(const el of left.values())el.remove()
+ }
+ function schedule(){
+   if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})
+ }
+ function near(list,mode){
+   const spot=mode==='spot',unplaced=mode==='missing'
+   const title=spot?(list[0].place||'此处照片'):unplaced?'未定位':'地点照片'
+   const note=!list.length?'导入带有 GPS 坐标的原图，就能在地图上看到拍摄地点。':
+     unplaced?'这些照片没有坐标。可在照片详情中填写地点，方便日后搜索。':
+     spot?'可继续点击地图上的其他标记。':'点击地图上的照片，查看同一地点的影像。'
+   panel.innerHTML=`<div class="atlasIntro"><div class="between">
+     <h2>${icon(spot?'map-pin':unplaced?'images':'map-pin')}<span class="clip">${esc(title)}</span>${list.length?`<small>${list.length}</small>`:''}</h2>
+     ${spot||unplaced&&active.length?btn('resetMapList','undo-2','返回','ghost'):''}</div>
+     <p>${note}</p></div>
+     ${list.length?pictures(list.slice(0,30),'mapPhotos'):''}
+     <div class="atlasBottom">${!unplaced&&missing.length?btn('noGPS','','未定位 '+missing.length,'ghost'):''}
+     ${list.length?btn('see','images','查看全部',''):btn('import','plus','导入照片','primary')}</div>`
+   listen(panel,'[data-do=see]',()=>ctx.filter(list.map(m=>m.id)))
+   listen(panel,'[data-do=noGPS]',()=>{chosen=null;near(missing,'missing');schedule()})
+   listen(panel,'[data-do=resetMapList]',()=>{chosen=null;near(active,'all');schedule()})
+   $$('.mapPhotos .tile',panel).forEach((el,i)=>{
+     const m=list[i]
+     if(m.width&&m.width/m.height<.62)el.classList.add('tall')
+   })
+   gallery(panel,list,ctx)
+ }
+ function fit(){
+   const all=ms.filter(m=>m.taken.startsWith(year.value))
+   active=all.filter(hasGPS);missing=all.filter(m=>!hasGPS(m))
+   $('#mapCount',ctx.tools).textContent=(active.length?active.length+' 项已定位':missing.length?missing.length+' 项未定位':'暂无照片')+(S.demo?' · 地点为示例':'')
+   auto=true;chosen=null;drag=null
+   near(active.length?active:missing,active.length||!missing.length?'all':'missing')
+   schedule()
+ }
+ year.onchange=fit
+ function scale(f,x=c.clientWidth/2,y=c.clientHeight/2){
+   const prev=zoom
+   zoom=Math.min(20000,Math.max(Math.min(base(),prev),zoom*f))
+   pan((x-c.clientWidth/2)*(1/prev-1/zoom),(c.clientHeight/2-y)*(1/prev-1/zoom))
+ }
+ function pan(dx,dy){
+   auto=false;lon=Math.max(-180,Math.min(180,lon+dx));lat=Math.max(-90,Math.min(90,lat+dy));schedule()
+ }
+ listen(root,'[data-do=minus]',()=>scale(1/1.6));listen(root,'[data-do=plus]',()=>scale(1.6))
+ listen(root,'[data-do=fit]',fit)
+ c.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.8:1.25,e.offsetX,e.offsetY)}
+ c.onpointerdown=e=>{drag=[e.clientX,e.clientY,lon,lat];c.setPointerCapture(e.pointerId)}
+ c.onpointermove=e=>{
+   if(!drag)return
+   const [x,y,a,b]=drag
+   pan(a-lon-(e.clientX-x)/zoom,b-lat+(e.clientY-y)/zoom)
+ }
+ c.onlostpointercapture=()=>drag=null
+ c.onkeydown=e=>{
+   const keys={ArrowUp:()=>pan(0,38/zoom),ArrowDown:()=>pan(0,-38/zoom),ArrowLeft:()=>pan(-38/zoom,0),ArrowRight:()=>pan(38/zoom,0),'+':()=>scale(1.6),'=':()=>scale(1.6),'-':()=>scale(1/1.6),Home:fit}
+   if(Object.hasOwn(keys,e.key)){e.preventDefault();keys[e.key]()}
+ }
+ const obs=new ResizeObserver(schedule);obs.observe(c)
  fit()
- Promise.all([globalThis.sgBundle?.earth||fetch('./modules/map-earth.json').then(r=>r.json()),document.fonts.ready]).then(([d])=>{data=d;paint()})
- return ()=>obs.disconnect()
+ Promise.all([globalThis.sgBundle?.earth||fetch('./modules/map-earth.json').then(r=>r.json()),document.fonts.ready])
+   .then(([data])=>{land=data.land;schedule()}).catch(()=>{if(c.isConnected)say('底图暂时无法打开，仍可浏览照片列表。')})
+ return ()=>{obs.disconnect();cancelAnimationFrame(raf)}
 }
 function persons(root,ms,ctx,family=false){
  const groups=new Map(),names=S.prefs.names||{}
