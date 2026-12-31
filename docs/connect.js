@@ -46,7 +46,7 @@ async function scan(target,attempt){
    if(!target.isConnected||!dialog.open)return
    const roots=entries.filter(x=>x.event==='root')
    if(!roots.length){
-     target.innerHTML=`<h3>${entries.length?'设备已连接，暂时读不到相册':'没有可读的设备目录'}</h3><p>${guide[os]}</p>`
+     target.innerHTML=`<h3>${entries.length?'设备已连接，暂时读不到相册':'没有可读的设备目录'}</h3><p>${guide[platform()]}</p>`
      if(attempt<5){
        target.insertAdjacentHTML('beforeend','<small>等待授权或插入设备，稍后自动重试…</small>')
        setTimeout(()=>scan(target,attempt+1),5500)

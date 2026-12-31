@@ -45,6 +45,8 @@ def build(esbuild):
     html.write_bytes(template.encode())
     with zipfile.ZipFile(dest/'Shiguang-Offline.zip','w',zipfile.ZIP_DEFLATED) as z:
         z.write(html,html.name)
+        for name in ['README.md','preview.jpg','TESTING.md','LOCAL_AI.md','PROMPTS.md','app/director.py','app/__init__.py','scripts/color_order.py']:
+            z.write(BASE/name,name)
         z.write(DOC/'demo/credits.txt','credits.txt')
         z.write(DOC/'font/OFL.txt','licenses/OFL.txt')
         for f in (DOC/'vendor').glob('*LICENSE'):

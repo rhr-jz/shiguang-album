@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request, HTTPException, UploadFile, Form
 from fastapi.responses import JSONResponse, FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ConfigDict
-from . import intelligence, phone
+from . import director, intelligence, phone
 from .library import Library, ALLOWED
 
 WEB = Path(__file__).resolve().parents[1] / 'docs'
@@ -38,6 +38,15 @@ class Job(BaseModel):
     limit: Literal[0,20,100] = 0
     consent: bool = False
     download: bool = False
+
+
+class StudioRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    provider: Literal['ollama','lmstudio']
+    consent: bool = Field(False, strict=True)
+    model: str = Field('', max_length=151)
+    goal: Literal['spectrum','contrast','diary'] = 'spectrum'
+    selection: dict | None = None
 
 
 class Runner:
@@ -269,6 +278,23 @@ def create_app(folder, port, token, shutdown=None):
             if not ai_available or not db.execute("SELECT 1 FROM consent WHERE task='scene'").fetchone():
                 raise HTTPException(403,'请先在本地智能索引中启用画面搜索。')
         return intelligence.rank(lib,body.get('query',''),body.get('other',''),body.get('exclude',''))
+
+    studio_lock = threading.Lock()
+
+    @service.post('/api/studio/{action}')
+    def studio(action:Literal['models','plan'], body:StudioRequest):
+        if not body.consent:
+            raise HTTPException(403, '请先确认本次本地连接。')
+        if not studio_lock.acquire(blocking=False):
+            raise HTTPException(409, '请等待上一条排片请求结束。')
+        try:
+            if action=='models':
+                return {'models': director.models(body.provider)}
+            return director.suggest(body.provider, body.model, body.goal, body.selection)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        finally:
+            studio_lock.release()
 
     @service.post('/api/exit')
     def close():

@@ -49,6 +49,10 @@ with TemporaryDirectory() as tmp:
             get('/api/job',{'task':task},code=403)
         get('/api/rank',{'query':'test'},code=403)
         get('/api/clear-ai',{},code=400)
+        get('/api/studio/models',{'provider':'ollama'},code=403)
+        get('/api/studio/models',{'provider':'external','consent':True},code=422)
+        get('/api/studio/plan',{'provider':'lmstudio','consent':True,'selection':{'note':'not allowed'}},code=400)
+        assert b'shiguang.selection.v1' in get('/studio.js')
         data=Path('docs/demo/5.jpg').read_bytes()
         form=(b'--form\r\nContent-Disposition: form-data; name="source"\r\n\r\nsample.jpg\r\n'
               b'--form\r\nContent-Disposition: form-data; name="file"; filename="sample.jpg"\r\n'
@@ -60,6 +64,12 @@ with TemporaryDirectory() as tmp:
         assert not x.get('noPreview') and not lib['consent'] and not lib['hasAI']
         path='/api/media/file/'+x['id']
         assert get(path)==data
+        get('/api/job',{'task':'verify'})
+        for _ in range(100):
+            job=json.loads(get('/api/job'))
+            if not job['running']:break
+            time.sleep(.05)
+        assert not job['running'] and job['added']==1 and job['failed']==0
         get('/api/mark',{x['id']:{'private':True}})
         get(path,code=404)
         assert not json.loads(get('/api/library'))['items']

@@ -1,5 +1,5 @@
 """Browser smoke checks on a new profile. Pass the URL of an empty test library only."""
-import os, sys, tempfile
+import json, os, sys, struct, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -30,15 +30,53 @@ with sync_playwright() as pw:
         if p.locator('#modal[open]').count():click('dismiss')
     def snap(a):
         p.screenshot(path=str(root/'.work'/('test-'+a+'.jpg')),quality=80)
+    def png(action):
+        with p.expect_download() as d:click(action)
+        raw=d.value.path().read_bytes()
+        assert raw[:8]==b'\x89PNG\r\n\x1a\n'
+        return struct.unpack('>II',raw[16:24])
     expect(p.locator('.tile')).to_have_count(20)
     expect(p.locator('.mode')).to_contain_text('示例图库')
     p.evaluate("document.fonts.ready")
     print('font',p.evaluate("document.fonts.check('400 20px \"LXGW WenKai GB Screen\"')"))
+    click('studio')
+    expect(p.locator('#printArea.rain canvas')).to_be_visible()
+    assert png('pngStudio')==(1800,1250)
+    snap('rain')
+    click('line')
+    assert png('pngStudio')==(20,560)
+    p.locator('.scrub input').press('End')
+    expect(p.locator('.scrub')).to_contain_text('第 20 列')
+    click('wall')
+    assert png('pngStudio')==(1080,1920)
+    click('aiPlan')
+    with p.expect_download() as packet:click('packet')
+    bundle=json.loads(packet.value.path().read_text('utf8'))
+    assert len(bundle['frames'])==20 and all(set(v)=={'id','color','shape'} for v in bundle['frames'])
+    if not p.locator('#manual').evaluate('x=>x.open'):p.locator('#manual summary').click()
+    plan=dict(version='shiguang.plan.v1',batch=bundle['batch'],order=['P01','P01'],title='a<b>',reason='test')
+    p.locator('#incoming').fill(json.dumps(plan))
+    click('pastePlan')
+    expect(p.locator('#planFeedback')).to_contain_text('重复')
+    plan['order']=['P18','P03']
+    p.locator('#incoming').fill(json.dumps(plan))
+    click('pastePlan')
+    expect(p.locator('#proposal h3')).to_have_text('a<b>')
+    assert png('proposedWall')==(1080,1920)
+    for w in [320,390,768,1366]:
+        p.set_viewport_size({'width':w,'height':870})
+        assert p.locator('#modal').evaluate('d=>d.scrollWidth<=d.clientWidth+1'),w
+        if w==320:snap('planmobile')
+    p.locator('#withMonth').check()
+    expect(p.locator('#proposal h3')).to_have_count(0)
+    close()
+    print('studio verified')
     click('play')
     expect(p.locator('#frame')).to_be_visible()
     close()
     click('usb')
     expect(p.locator('#devices')).to_be_visible()
+    if '/start/' in url:expect(p.locator('#devices h3')).to_be_visible(timeout=60000)
     snap('usb')
     close()
     nav('places')
@@ -69,6 +107,29 @@ with sync_playwright() as pw:
             continue
         expect(p.locator('#modal')).to_be_visible()
         if k=='day':click('reveal')
+        if k=='day':
+            p.locator('#memory').fill('A small memory')
+            click('write')
+            expect(p.locator('#msg')).to_contain_text('已保存')
+        if k=='revisit':
+            assert png('card')==(1800,1480)
+            click('ref')
+            expect(p.locator('#msg')).to_contain_text('已记录')
+        if k=='color':
+            assert png('png')==(3660,1080)
+            with p.expect_download() as palette:click('saveCsv')
+            assert '#708780' in palette.value.path().read_text('utf8') or '#95845d' in palette.value.path().read_text('utf8')
+        if k=='film':
+            click('forward');click('previous');click('shuffle');click('keep')
+            expect(p.locator('#msg')).to_contain_text('已收藏')
+        if k=='show':
+            click('next0')
+            click('curate')
+            expect(p.locator('#msg')).to_contain_text('已保存')
+        if k=='compare':
+            click('overlay')
+            with p.expect_download() as pair:click('both')
+            assert pair.value.path().stat().st_size>1000
         if k=='seasons':
             p.locator('#season0').select_option(index=1)
             selected=p.locator('#season0').input_value()
@@ -115,6 +176,20 @@ with sync_playwright() as pw:
         expect(p.locator('#viewerMsg')).to_contain_text('已保存')
         click('star','#viewer')
         close()
+        click('settings')
+        with p.expect_download() as saved:click('backup')
+        records=json.loads(saved.value.path().read_text('utf8'))
+        assert len(records['records'])==3
+        close()
+        p.locator('.tile').first.click()
+        p.locator('#note').fill('changed')
+        click('save')
+        expect(p.locator('#viewerMsg')).to_contain_text('已保存')
+        close()
+        click('settings')
+        with p.expect_file_chooser() as fc:click('restore')
+        fc.value.set_files(saved.value.path())
+        expect(p.locator('#toast')).to_contain_text('已恢复')
         desktop='127.0.0.1' in url and '/start/' in url
         if desktop:p.reload()
         p.locator('#q').fill('春日')
@@ -122,6 +197,16 @@ with sync_playwright() as pw:
         click('reset')
         click('select')
         click('all','#tray')
+        click('studio','#tray')
+        expect(p.locator('#printArea.rain')).to_be_visible()
+        click('aiPlan')
+        expect(p.locator('#director .samples img')).to_have_count(3)
+        close()
+        click('batch','#tray')
+        click('saveTopic','#modal')
+        p.locator('#topicName').fill('临时测试专题')
+        click('confirmTopic')
+        expect(p.locator('#rail [data-topic]')).to_have_count(1)
         click('export','#tray')
         with p.expect_download() as copy:click('safe')
         import zipfile
@@ -134,6 +219,22 @@ with sync_playwright() as pw:
         print('export verified')
         close()
         click('done')
+        nav('daily')
+        click('year')
+        with p.expect_download() as book:click('exportYear')
+        assert '<figure>' in book.value.path().read_text('utf8')
+        close()
+        nav('all')
+        p.locator('.tile').first.click()
+        click('hide','#viewer')
+        expect(p.locator('.tile')).to_have_count(2)
+        click('settings')
+        click('hiddenView')
+        expect(p.locator('.tile')).to_have_count(1)
+        p.locator('.tile').first.click()
+        click('hide','#viewer')
+        nav('all')
+        expect(p.locator('.tile')).to_have_count(3)
         p.locator('.tile').first.click()
         click('private','#viewer')
         expect(p.locator('.tile')).to_have_count(2)

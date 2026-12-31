@@ -2,6 +2,7 @@ import {usb,privacy,intelligence,askAI} from './connect.js'
 import {offline as isOffline,persistent,usePersistent,clearBrowser,store as S,local,api,markOf,ingest,repository,downloadURL} from './store.js'
 import {$,$$,icon,esc,btn,photo,date,human,size,duration,mark,modal,dialog,viewer,say,guard,hydrate,saveBlob,download,csv,manifest,originals,offline,safeCopies} from './ui.js'
 import {works} from './works.js'
+import {studio} from './studio.js'
 
 const rail=$('#rail'),bar=$('#bar'),main=$('#main'),tray=$('#tray'),progress=$('#progress')
 const nav={
@@ -38,6 +39,7 @@ function drawRail(){
  rail.innerHTML=`<a class="brand" href="#" data-nav="all"><img src="./mark.svg" alt=""><div><strong>拾光相册</strong><span>SHIGUANG</span></div></a>
  <div class="nav">${['all','daily','star','video'].map(link).join('')}</div>
  <div class="railTitle">探索</div><div class="nav">${['places','people','works'].map(link).join('')}</div>
+ <div class="nav">${btn('studio','palette','创作工坊','ghost')}</div>
  <div class="railTitle between">我的专题 ${btn('saveTopic','plus','','icon','保存当前筛选为专题')}</div>
  <div class="nav">${(S.prefs.topics||[]).map((t,i)=>`<button data-topic="${i}" class="${topic===t.name?'active':''}">${icon('folder')}<span class="clip">${esc(t.name)}</span></button>`).join('')}
  ${btn('topics','folder-plus','管理专题','ghost')}</div>
@@ -156,6 +158,7 @@ function render(){
 function drawTray(){
  tray.innerHTML=selecting?`<span>已选 ${selected.size} 项</span>${btn('all','check-check','全选')+btn('batchStar','heart','收藏')+btn('batch','ellipsis','整理')+btn('export','download','导出')+btn('done','x','','icon','取消选择')}`:''
  main.classList.toggle('selecting',selecting)
+ if(selecting&&!['hidden','private','raw'].includes(page))$('[data-do=export]',tray).insertAdjacentHTML('beforebegin',btn('studio','palette','创作'))
  for(const el of $$('.tile[data-open]',main)){
    const yes=selected.has(el.dataset.open)
    el.classList.toggle('chosen',yes);$('.choose',el).innerHTML=icon(yes?'check':'circle')
@@ -364,6 +367,17 @@ async function act(a,b){
  case 'cancel':cancel=true;return
  case 'stop':return api('stop',{})
  case 'settings':return settings()
+ case 'studio':{
+   document.body.classList.remove('showrail')
+   const choose=async()=>{await navigate('all');selecting=true;drawTray()}
+   if(selected.size||S.demo)return studio(selected.size?picked():visible(),openViewer,choose)
+   modal('创作工坊',`<p>选取普通图库中的照片，制作七彩虹图、一线光和像素墙，或试试本地 AI 排片。</p>
+   ${option('chooseStudio','images','从图库选片','选好后点击底部「创作」。本地 AI 排片每批最多 24 张。')}
+   ${option('tryStudio','palette','先用示例体验','切换到示例图库，使用 20 张公开照片。')}`)
+   return
+ }
+ case 'chooseStudio':await navigate('all');selecting=true;return drawTray()
+ case 'tryStudio':await switchLibrary(true);return act('studio')
  case 'backup':return backup()
  case 'restore':return restore()
  case 'ai':return intelligence()

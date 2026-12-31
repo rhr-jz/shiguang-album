@@ -5,6 +5,9 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 if ($LASTEXITCODE) { throw 'Build failed' }
 & $Python scripts/notices.py
 if ($LASTEXITCODE) { throw 'License collection failed' }
-Copy-Item README.md dist/Shiguang/README.md
+Copy-Item README.md,TESTING.md,LOCAL_AI.md,PROMPTS.md dist/Shiguang/
+New-Item -ItemType Directory -Force -Path dist/Shiguang/app,dist/Shiguang/scripts | Out-Null
+Copy-Item app/director.py,app/__init__.py dist/Shiguang/app/
+Copy-Item scripts/color_order.py dist/Shiguang/scripts/
 Copy-Item preview.jpg dist/Shiguang/preview.jpg
 Compress-Archive -Path dist/Shiguang -DestinationPath dist/Shiguang-Windows-x64.zip -Force

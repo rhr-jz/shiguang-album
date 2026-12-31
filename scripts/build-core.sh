@@ -9,7 +9,10 @@ python -m PyInstaller --noconfirm --clean --onedir --noupx --name Shiguang \
   --exclude-module cv2 --exclude-module rapidocr_onnxruntime --exclude-module tokenizers \
   --exclude-module onnxruntime start.py
 python scripts/notices.py
-cp README.md preview.jpg dist/Shiguang/
+cp README.md TESTING.md LOCAL_AI.md PROMPTS.md preview.jpg dist/Shiguang/
+mkdir -p dist/Shiguang/app dist/Shiguang/scripts
+cp app/director.py app/__init__.py dist/Shiguang/app/
+cp scripts/color_order.py dist/Shiguang/scripts/
 python tests/packaged.py dist/Shiguang/Shiguang
 os=$(uname -s)
 cpu=$(uname -m)

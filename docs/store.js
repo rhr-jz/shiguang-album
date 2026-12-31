@@ -2,7 +2,7 @@ import local from './bridge.js'
 import {parse} from './vendor/exifr.js'
 export {local}
 export const repository='https://github.com/rhr-jz/shiguang-album'
-export const version='v0.2.2'
+export const version='v0.3.0'
 export const releaseURL=repository+'/releases/tag/'+version
 export const assetURL=repository+'/releases/download/'+version+'/'
 export const downloadURL=assetURL+'Shiguang-Windows-x64.zip'

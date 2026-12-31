@@ -1,0 +1,29 @@
+name: 试用反馈
+description: 记录拾光的体验、兼容性或出错步骤
+title: "[试用] "
+body:
+  - type: markdown
+    attributes:
+      value: "这是公开页面。请勿上传照片、姓名、路径、定位、链接令牌、完整日志或任何相册数据。"
+  - type: input
+    id: platform
+    attributes:
+      label: 版本、系统和浏览器
+      placeholder: 例如 v0.3.0 Windows 11 x64 桌面版，Edge
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 你点了哪些按钮，发生了什么
+      description: 如涉及 USB，只需手机系统与传输模式，不要填序列号。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待的效果和复现情况
+  - type: textarea
+    id: wishes
+    attributes:
+      label: 最喜欢的部分，最希望改的一处
