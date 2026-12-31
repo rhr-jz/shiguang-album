@@ -1,0 +1,108 @@
+"""Browser smoke checks on a new profile. Pass the URL of an empty test library only."""
+import os, sys, tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+root=Path(__file__).resolve().parents[1]
+url=sys.argv[1]
+(root/'.work').mkdir(exist_ok=True)
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL','msedge'),args=['--enable-unsafe-swiftshader'])
+    p=browser.new_page(viewport={'width':1366,'height':870})
+    p.set_default_timeout(5500)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('console',lambda m:errors.append(m.text[:180]) if m.type=='error' else None)
+    p.on("dialog",lambda d:d.accept())
+    p.goto(url)
+    def click(a,pre=''):
+        p.locator(f'{pre} [data-do="{a}"]:visible').first.click()
+        p.wait_for_timeout(110)
+    def nav(a):
+        p.locator(f'#rail [data-nav="{a}"]').first.click()
+        p.wait_for_timeout(170)
+    def close():
+        if p.locator('#viewer[open]').count():click('close')
+        if p.locator('#modal[open]').count():click('dismiss')
+    def snap(a):
+        p.screenshot(path=str(root/'.work'/('test-'+a+'.jpg')),quality=80)
+    expect(p.locator('.tile')).to_have_count(20)
+    expect(p.locator('.mode')).to_contain_text('示例图库')
+    p.evaluate("document.fonts.ready")
+    print('font',p.evaluate("document.fonts.check('400 20px \"LXGW WenKai GB Screen\"')"))
+    click('play')
+    expect(p.locator('#frame')).to_be_visible()
+    close()
+    click('usb')
+    close()
+    nav('places')
+    p.wait_for_timeout(500)
+    snap('map')
+    click('plus')
+    nav('people')
+    nav('works')
+    snap('cards')
+    for k in ['seasons','compare','color','day','show','film','revisit','museum','family']:
+        print('opening',k,flush=True)
+        p.locator(f'[data-work="{k}"]').click()
+        p.wait_for_timeout(300)
+        if k=='family':
+            expect(p.locator('#matches')).to_have_count(1)
+            continue
+        expect(p.locator('#modal')).to_be_visible()
+        if k=='day':click('reveal')
+        if k=='seasons':click('keep')
+        if k=='museum':
+            p.wait_for_timeout(1400)
+            snap('museum')
+        close()
+    nav('all')
+    click('filter')
+    p.locator('#from').fill('2025-09-01')
+    click('apply')
+    expect(p.locator('.tile')).to_have_count(8)
+    click('reset')
+    with tempfile.TemporaryDirectory() as tmp:
+        samples=[str(root/'docs/demo'/f'{i}.jpg') for i in [0,2,5,0]]
+        p.set_input_files('#files',samples)
+        expect(p.locator('#modal')).to_contain_text('新增 3 项',timeout=20000)
+        expect(p.locator('#modal')).to_contain_text('重复 1 项')
+        close()
+        expect(p.locator('.tile')).to_have_count(3)
+        p.locator('.tile').first.click()
+        p.locator('#note').fill('test-春日-<b>秋天</b>')
+        click('save')
+        expect(p.locator('#viewerMsg')).to_contain_text('已保存')
+        click('star','#viewer')
+        close()
+        p.reload()
+        p.locator('#q').fill('春日')
+        expect(p.locator('.tile')).to_have_count(1)
+        click('reset')
+        click('select')
+        click('all','#tray')
+        click('export','#tray')
+        with p.expect_download() as info:click('zip')
+        import zipfile
+        with zipfile.ZipFile(info.value.path()) as z:
+            assert len(z.namelist())==4 and '选片.csv' in z.namelist() and z.testzip() is None
+        print('export verified')
+        close()
+        click('done')
+        p.locator('.tile').first.click()
+        click('private','#viewer')
+        expect(p.locator('.tile')).to_have_count(2)
+        click('settings')
+        click('privateView')
+        expect(p.locator('.tile')).to_have_count(1)
+        p.locator('.tile').first.click()
+        click('private','#viewer')
+        nav('all')
+        expect(p.locator('.tile')).to_have_count(3)
+        for width in [320,390,768,1280]:
+            p.set_viewport_size({'width':width,'height':850})
+            p.wait_for_timeout(200)
+            assert p.evaluate('document.documentElement.scrollWidth')<=width, width
+    print('errors',errors)
+    assert not errors, errors
+    browser.close()

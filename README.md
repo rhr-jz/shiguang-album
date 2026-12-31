@@ -1,0 +1,82 @@
+# 拾光相册 · Shiguang
+
+把手机照片复制到自己的电脑，按画面、日期、文字和人物找回它们，再把选片做成画册、短片或三维展览。
+
+[体验网页版](https://rhr-jz.github.io/shiguang-album/)　·　[下载 Windows x64 测试版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.1.0/Shiguang-Windows-x64.zip)　·　[版本记录](https://github.com/rhr-jz/shiguang-album/releases)
+
+![拾光相册示例图库](preview.jpg)
+
+## 第一次用手机测试
+
+1. 在 Windows 电脑上解压完整压缩包，双击 `Shiguang.exe`。保留程序窗口，浏览器会自动打开这台电脑的图库。测试版未做代码签名。
+2. 使用能传数据的线连接并解锁手机。Android 选择「文件传输 / MTP」，iPhone 选择「信任」并允许访问照片。先确认 Windows 资源管理器能看见本地原件。云端占位文件需先下载。
+3. 点左下方「连接手机」，勾选要复制的目录。建议先试前 20 项，再选「所选目录全部内容」。导入时保持解锁。移动端浏览器的入口位于菜单中。
+4. 打开照片，试试收藏、置顶、写备注、搜索、找相似和批量导出。在「图库管理 → 本地智能索引」中可选择文字识别、画面搜索或人物分组。
+5. 确认「核对原件完整性」通过，并另做一份独立备份。核对只能检验已经复制的文件。请勿据此删除手机原件。
+
+USB 导入通过 Windows Shell 读取系统暴露的 DCIM、Pictures、Movies 等目录。iPhone 仅适用于 Windows 能读取的相册目录，不读取 iCloud。若没有列出设备，可改用系统照片应用导入，再在拾光里选文件夹。连接步骤见 [Android 文件传输](https://support.google.com/android/answer/9064445) 和 [Apple 导入指南](https://support.apple.com/zh-cn/120267)。首版用 Windows Shell 测试目录验证过复制、重复导入和设备目录失效，尚未用实体手机验收。
+
+## 选择运行方式
+
+| 功能 | 网页 | Windows 程序 |
+|---|---|---|
+| 本地文件、多选、文件夹、拖放 | 支持，浏览器内单文件上限 512 MB | 支持 |
+| USB 设备目录枚举和复制 | 需启动 Windows 版 | 支持系统可见目录 |
+| 数据存储 | 当前浏览器 IndexedDB | SQLite、原件和预览文件 |
+| 时间、备注、专题、收起、私密分区、导出 | 支持 | 支持 |
+| 文字与相似搜索 | 文件信息、备注、缩略图相似度 | 另有本地 OCR 与中文图文向量 |
+| 人物与同框 | 手工标注 | 另有本地分组、命名、移组和忽略 |
+| 照片与视频 | 解码取决于浏览器 | 另有 HEIC 解码、视频首帧和 RAW 原件归档 |
+| 十种回忆作品 | 支持 | 支持 |
+
+两种图库相互独立。示例图库使用 20 张可公开展示的照片和虚构的日期、坐标，不会混入真实导入。网页版只在当前浏览器保存照片，清除网站数据、隐私模式结束或浏览器回收空间可能导致丢失。GitHub Pages 同一域名下的页面共享浏览器存储权限。敏感资料请优先使用离线 Windows 版。
+
+原片均按内容摘要去重。遇到同名不同内容会保留两个原件。中断后重新选择目录会重新传输、校验并跳过已入库内容，没有字节级断点续传。程序不会写回手机收藏、移动或删除手机文件。浏览器批量 ZIP 建议分批，当前限制 700 MB，单个大文件可在详情下载。视频播放受浏览器编码支持限制。不可解码的格式可能只显示原件入口。文件名或文件时间推断的日期会在详情标明。
+
+## 从管理到创作
+
+- 输入文字查日期、设备、文件名、地点、备注或识别结果。点「筛选」限定日期、相机、收藏，或在已建索引时输入中文画面描述和排除词。相似度排序不保证识别正确。
+- 选择照片后，可存入固定专题、导出原件和 CSV、并排对照、放映或制作离线画册。未选照片时保存专题会记录筛选条件。每日精选按置顶、收藏和像素数自动挑选，每天一张。
+- 人生地图仅用本地坐标和 Natural Earth 粗底图。时间折叠包含滑杆和叠放。我的四季可手工换片。一年的颜色支持日历与 PNG。被遗忘的一天支持抽取和手记。
+- 人生摄影展可调序、写展签。记忆放映机可收藏片单并导出无声 WebM。重返现场可制作复拍卡。家庭时光机按人物名筛同框照。三维美术馆可用 WASD、方向键、触屏和点地移动，手动选片最多 24 幅。
+- 这是独立的公开测试版。原个人站点的云同步、远程家庭邀请、个人旧作、精细地理瓦片、自动几何配准、复杂的选片模型、视频剪辑与 MP4 导出未移植。人物校对没有完整的审计与撤销历史。RAW 目前独立归档，不自动配对或替代 JPEG。
+
+## 保管你的资料
+
+Windows 默认保存在 `%LOCALAPPDATA%\ShiguangAlbum`。程序和资料库分开，更新时可以更换程序目录。大图库可从启动时指定其他磁盘，例如 `Shiguang.exe --data "D:\MyGallery"`。请固定使用同一路径。退出程序后复制整个资料库目录可备份原件、预览、标记、人物特征、作品和模型。恢复时从备份的完整副本启动。不要同时打开同一资料库的多个进程。
+
+「图库管理」里的 JSON 仅用于恢复普通可见照片的整理记录，含手记和展馆设置，可能含姓名等敏感信息。恢复前先导入同一批原件，只使用自己生成的文件。收起和私密是显示分区，不提供加密。设备上已识别的特征、已有导出和作品记录不会随分类变更自动删除。仅在可信电脑上使用，不转发启动地址与端口。导出的原片可携带完整 EXIF、坐标及个人信息。
+
+程序只监听 `127.0.0.1`，使用随机会话入口、同源检查和本机 Cookie。导入、检索、制作作品不向相册服务上传照片。首次启用画面或人脸分析会分别从 Hugging Face 或 GitHub 下载模型，并验证 SHA-256。文字识别随桌面版提供。模型链接和摘要见 [intelligence.py](app/intelligence.py)。也可将对应文件按列表里的短文件名预放在资料库的 `models` 目录。请自行核对模型授权，取得相应同意后再处理他人影像。
+
+## 从旧拾光迁移标记
+
+可选的 [迁移脚本](scripts/legacy.py) 只匹配已经在新库导入且摘要相同的普通可见照片。它以只读方式打开旧库，保留新库已有的标记和索引，补充收藏、置顶、备注及兼容的向量、OCR。不会复制原片、处理旧私密分区或连接旧网站。请在备份后关闭程序，先预检。示例中的路径需要换成你自己的目录。
+
+```powershell
+python scripts/legacy.py "D:\OldAlbum\library"
+python scripts/legacy.py "D:\OldAlbum\library" --apply
+```
+
+## 开发与测试
+
+使用 Python 3.12 和 Windows x64。源代码和模型分开，静态目录可以直接托管到 HTTPS 站点。网页使用相对路径，不需要 Node 构建。
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe start.py
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+.venv\Scripts\python.exe -m pip install pyinstaller==6.22.3
+.\scripts\build.ps1 -Python .venv\Scripts\python.exe
+```
+
+可使用 `python -m http.server 8000 --bind 127.0.0.1 --directory docs` 预览纯网页。另装 Playwright Python 包与 Edge 后，在新建的测试资料库或静态预览上运行 `python tests/web.py http://127.0.0.1:8000/`。测试会写入样本、切换私密状态并检查 ZIP，禁止对日常图库执行。
+
+核心模块为 `app/phone.ps1` 与 `phone.py` 的设备桥、`library.py` 的原件库、`intelligence.py` 的本机推理和 `server.py` 的回环服务。前端通过 `docs/store.js` 切换 IndexedDB 与本机服务。生产网站只发布 `docs/`，不把整个项目或任何用户数据目录用作网站根目录。
+
+## 第三方资源
+
+- [示例图片和原始链接](docs/demo/credits.txt) 来自 [Unsplash](https://unsplash.com/license)，只作演示用途，拍摄地点与日期并非真实标注。
+- 霞鹜文楷 GB 屏幕阅读版随 [OFL](docs/font/OFL.txt) 提供。Three.js、exifr、fflate 与 Lucide 的许可见 [vendor](docs/vendor)。粗底图来自 [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)。
+- Windows 压缩包的 licenses 目录汇集 Python 及随包依赖的许可。可选模型为 [Chinese-CLIP](https://huggingface.co/Xenova/chinese-clip-vit-base-patch16)、[YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) 和 [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface)。OCR 使用 [RapidOCR](https://github.com/RapidAI/RapidOCR)。

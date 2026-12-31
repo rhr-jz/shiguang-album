@@ -1,0 +1,16 @@
+.work/
+.build/
+.venv/
+dist/
+__pycache__/
+*.spec
+*.db*
+*.sqlite*
+.env*
+*.log
+.cache/
+node_modules/
+library/
+*.onnx
+*.zip
+*.exe

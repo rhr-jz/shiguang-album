@@ -1,0 +1,60 @@
+/* LXGW WenKai GB Screen 1.530. Include OFL.txt when distributing this file. */
+@font-face {
+  font-family: "LXGW WenKai GB Screen";
+  src: url("./wenkai.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --wenkai: "LXGW WenKai GB Screen", "霞鹜文楷 GB 屏幕阅读版", "PingFang SC",
+            "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+  --wenkai-size: clamp(1.125rem, 1rem + .5vw, 1.25rem);
+  --wenkai-weight: 400;
+  --wenkai-leading: 1.55;
+  --wenkai-paragraph-gap: 1em;
+  --wenkai-ink: .009em;
+}
+:where(body, button, input, textarea, select, option, dialog, table, caption, figcaption,
+       svg text, svg tspan, .mermaid, .mermaid .nodeLabel, .mermaid .edgeLabel) {
+  font-family: var(--wenkai);
+}
+:where(body) {
+  font-size: var(--wenkai-size);
+  font-weight: var(--wenkai-weight);
+  line-height: var(--wenkai-leading);
+  line-break: auto;
+  overflow-wrap: break-word;
+}
+:where(p) { margin-block: 0 var(--wenkai-paragraph-gap); }
+:where(p:last-child) { margin-block-end: 0; }
+:where(.wenkai-prose) { max-inline-size: 40em; margin-inline: auto; min-inline-size: 0; }
+:where(table) { font-size: inherit; line-height: inherit; }
+:where(th,td) { overflow-wrap: anywhere; }
+:where(.wenkai-table-wrap) { max-inline-size: 100%; overflow-x: auto; }
+:where(button, input, textarea, select) { font-size: 1em; }
+:where(h1,h2,h3,h4,h5,h6) { line-height: 1.32; text-wrap: balance; }
+:where(pre,code,kbd,samp) {
+  font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+}
+/* Match the Codex reading style for Latin and Chinese prose. Do not stroke
+   bare icons, bitmap emoji, SVG artwork, or mathematical glyphs. */
+@supports (-webkit-text-stroke-width: .01em) and (font-synthesis-weight: none) {
+  :where(p,li,dd,dt,blockquote,td,label,caption,figcaption,.wenkai-prose) {
+    -webkit-text-stroke-width: var(--wenkai-ink);
+  }
+  :where(h1,h2,h3,h4,h5,h6,strong,b,th) {
+    font-synthesis-weight: none;
+    -webkit-text-stroke-width: .027em;
+  }
+  :where(pre,code,kbd,samp,svg,math,.katex,.MathJax,mjx-container,[role="img"],.icon) {
+    -webkit-text-stroke-width: 0;
+    font-synthesis-weight: auto;
+  }
+}
+@media (forced-colors: active) {
+  :where(p,li,dd,dt,blockquote,td,label,caption,figcaption,.wenkai-prose,h1,h2,h3,h4,h5,h6,strong,b,th) {
+    -webkit-text-stroke-width: 0;
+    font-synthesis-weight: auto;
+  }
+}
