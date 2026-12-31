@@ -49,6 +49,9 @@ def find_roots(mounts):
         label = ('手机' if phone else '相机或存储卷') + ' '+str(index)
         if mount.is_symlink() or not mount.is_dir():
             continue
+        # macOS can spell an ancestor as /var instead of /private/var.
+        # Normalize the trusted root once. Never follow links inside the volume.
+        mount = mount.resolve(strict=True)
         folders = [mount]
         if phone:
             folders.extend(p for p in children(mount) if p.is_dir() and not ALBUM.fullmatch(p.name)

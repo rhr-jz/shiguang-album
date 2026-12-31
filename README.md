@@ -2,13 +2,13 @@
 
 把手机照片复制到自己的电脑，按画面、日期、文字和人物找回它们，再把选片做成画册、短片或三维展览。
 
-[体验网页版](https://rhr-jz.github.io/shiguang-album/)　·　[下载 Windows x64 测试版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.2.0/Shiguang-Windows-x64.zip)　·　[版本记录](https://github.com/rhr-jz/shiguang-album/releases)
+[体验网页版](https://rhr-jz.github.io/shiguang-album/)　·　[下载 Windows x64 测试版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.2.1/Shiguang-Windows-x64.zip)　·　[版本记录](https://github.com/rhr-jz/shiguang-album/releases)
 
 ![拾光相册示例图库](preview.jpg)
 
 ## 选择适合你的版本
 
-[五分钟真机测试与排障](TESTING.md)　·　[通用离线版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.2.0/Shiguang-Offline.zip)　·　[全部桌面版本](https://github.com/rhr-jz/shiguang-album/releases/tag/v0.2.0)
+[五分钟真机测试与排障](TESTING.md)　·　[通用离线版](https://github.com/rhr-jz/shiguang-album/releases/download/v0.2.1/Shiguang-Offline.zip)　·　[全部桌面版本](https://github.com/rhr-jz/shiguang-album/releases/tag/v0.2.1)
 
 通用离线版解压后双击 Shiguang.html，适合新版浏览器，不需要安装 Python、登录或联网。Windows x64 完整版附带本地 AI 运行环境。macOS 和 Linux 轻量版支持本地持久化、按内容去重和已挂载的相机目录，主要用于不需要 AI 的电脑。操作系统阻止未签名程序运行时，请选离线网页版。
 

@@ -48,6 +48,12 @@ class MountedTests(unittest.TestCase):
 
     @unittest.skipIf(os.name=='nt','POSIX volume import')
     def test_mounted_copy_cancel_and_privacy(self):
+        alias=self.base/'alias'
+        alias.symlink_to(self.base/'USB',target_is_directory=True)
+        self.assertFalse(list(mounted.find_roots([(alias,True)])))
+        # Resolve a legitimate ancestor alias while rejecting symlink media.
+        trusted=alias/'Internal'
+        self.assertEqual([k for k,_,_ in mounted.find_roots([(trusted,True)])],self.roots)
         private=self.camera/'hiddenAlbum'
         private.mkdir()
         (private/'private.jpg').write_bytes(b'private')

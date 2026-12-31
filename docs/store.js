@@ -2,7 +2,7 @@ import local from './bridge.js'
 import {parse} from './vendor/exifr.js'
 export {local}
 export const repository='https://github.com/rhr-jz/shiguang-album'
-export const version='v0.2.0'
+export const version='v0.2.1'
 export const releaseURL=repository+'/releases/tag/'+version
 export const assetURL=repository+'/releases/download/'+version+'/'
 export const downloadURL=assetURL+'Shiguang-Windows-x64.zip'
@@ -80,10 +80,17 @@ async function tx(names,action,mode='readonly'){
  return new Promise((ok,fail)=>{
    const t=d.transaction(names,mode), r=action(k=>t.objectStore(k))
    t.oncomplete=()=>ok(r?.result)
-   t.onabort=t.onerror=()=>fail(t.error||Error('本机存储不可用'))
+   t.onabort=t.onerror=e=>fail(t.error||e.target?.error||Error('浏览器存储不可用，请导出整理记录后切换临时图库。'))
  })
 }
-const read=(k,id)=>tx([k],get=>id==null?get(k).getAll():get(k).get(id))
+async function read(k,id){
+ const v=await tx([k],get=>id==null?get(k).getAll():get(k).get(id))
+ // Older libraries contain native Blobs. WebKit may not persist Blob/File objects.
+ if((k==='files'||k==='thumbs')&&v?.buffer instanceof ArrayBuffer){
+   return new Blob([v.buffer],{type:v.mime||'application/octet-stream'})
+ }
+ return v
+}
 const urls=new Map()
 const dateString=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>('0'+n).slice(-2-(n>99?2:0))).join('-')+'T'+d.toTimeString().slice(0,8)
 async function analyse(file,item){
@@ -128,13 +135,16 @@ export async function ingest(file){
  }
  if(file.size>512*1024*1024)throw Error('超过 512 MB 的文件请使用桌面版')
  if(!globalThis.crypto?.subtle)throw Error('请使用支持安全摘要的现代浏览器，或改用桌面版。')
- const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))).map(n=>n.toString(16).padStart(2,'0')).join('')
+ const bytes=await file.arrayBuffer()
+ const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(n=>n.toString(16).padStart(2,'0')).join('')
  if(await read('items',id))return 'duplicate'
  const kind=/\.(mp4|mov|m4v|mkv|avi|3gpp?|webm|mpe?g|mts)$/i.test(source)?'video':/\.(dng|arw|nef|cr[23]|raf|rw2|orf|pef|srw)$/i.test(source)?'raw':'image'
  const item={id,kind,name:file.name,size:file.size,source,taken:dateString(new Date(file.lastModified)),timeSource:'文件时间'}
  const thumb=await analyse(file,item)
+ const payload=persistent?{buffer:bytes,mime:file.type}:file
+ const small=persistent&&thumb?{buffer:await thumb.arrayBuffer(),mime:thumb.type}:thumb
  await tx(['items','files','thumbs'],get=>{
-   get('items').add(item,id);get('files').put(file,id);if(thumb)get('thumbs').put(thumb,id)
+   get('items').add(item,id);get('files').put(payload,id);if(small)get('thumbs').put(small,id)
  },'readwrite')
  return 'added'
 }
